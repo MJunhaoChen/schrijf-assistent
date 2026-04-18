@@ -4,12 +4,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Template } from '../types/templates';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Copy, Check, RefreshCw, Eye, PenLine, CheckCircle2 } from 'lucide-react';
+import { Copy, Check, RefreshCw, Eye, PenLine, CheckCircle2, MessageSquare, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 
 const TemplateEditor = ({ template }: { template: Template }) => {
   const [values, setValues] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
+  const [format, setFormat] = useState<'chat' | 'email'>('chat');
 
   const placeholders = useMemo(() => {
     const matches = template.content.match(/\[(.*?)\]/g) || [];
@@ -30,22 +31,29 @@ const TemplateEditor = ({ template }: { template: Template }) => {
     Object.entries(values).forEach(([key, value]) => {
       text = text.split(`[${key}]`).join(value.trim() || `[${key}]`);
     });
+
+    if (format === 'email') {
+      const subject = `Onderwerp: ${template.title}\n\n`;
+      const greeting = "Beste collega,\n\n";
+      const closing = "\n\nMet vriendelijke groet,\n[Jouw Naam]";
+      return subject + greeting + text + closing;
+    }
+
     return text;
-  }, [template.content, values]);
+  }, [template.content, values, format, template.title]);
 
   const handleCopy = () => {
-    let copyText = template.content;
-    Object.entries(values).forEach(([key, value]) => {
-      copyText = copyText.split(`[${key}]`).join(value.trim() || "");
+    let copyText = finalContent;
+    // Verwijder resterende placeholders die niet zijn ingevuld
+    placeholders.forEach(p => {
+      copyText = copyText.split(`[${p}]`).join("");
     });
     
     navigator.clipboard.writeText(copyText.trim());
     setCopied(true);
-    toast.success("Tekst gekopieerd!");
+    toast.success(`${format === 'email' ? 'E-mail' : 'Chat'} gekopieerd!`);
     setTimeout(() => setCopied(false), 2000);
   };
-
-  const charCount = finalContent.length;
 
   return (
     <div className="space-y-6">
@@ -55,9 +63,29 @@ const TemplateEditor = ({ template }: { template: Template }) => {
             <h2 className="text-xl font-bold text-slate-900">{template.title}</h2>
             <p className="text-sm text-slate-500">{template.description}</p>
           </div>
-          <Button variant="outline" size="sm" onClick={() => setValues({})} className="gap-2">
-            <RefreshCw size={14} /> Wis velden
-          </Button>
+          <div className="flex gap-2">
+            <div className="bg-slate-100 p-1 rounded-lg flex gap-1">
+              <Button 
+                variant={format === 'chat' ? 'white' : 'ghost'} 
+                size="sm" 
+                onClick={() => setFormat('chat')}
+                className={`h-8 px-3 gap-2 ${format === 'chat' ? 'shadow-sm' : 'text-slate-500'}`}
+              >
+                <MessageSquare size={14} /> Chat
+              </Button>
+              <Button 
+                variant={format === 'email' ? 'white' : 'ghost'} 
+                size="sm" 
+                onClick={() => setFormat('email')}
+                className={`h-8 px-3 gap-2 ${format === 'email' ? 'shadow-sm' : 'text-slate-500'}`}
+              >
+                <Mail size={14} /> E-mail
+              </Button>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => setValues({})} className="h-10 w-10 p-0">
+              <RefreshCw size={14} />
+            </Button>
+          </div>
         </div>
 
         <div className="p-6">
@@ -93,11 +121,11 @@ const TemplateEditor = ({ template }: { template: Template }) => {
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 text-slate-400">
               <Eye size={16} />
-              <span className="text-xs font-bold uppercase tracking-widest">Preview</span>
+              <span className="text-xs font-bold uppercase tracking-widest">Preview ({format})</span>
             </div>
             <div className="h-4 w-[1px] bg-slate-700" />
             <span className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">
-              {charCount} tekens
+              {finalContent.length} tekens
             </span>
           </div>
           <Button 
@@ -114,7 +142,6 @@ const TemplateEditor = ({ template }: { template: Template }) => {
           </pre>
         </div>
         
-        {/* Final Checklist */}
         <div className="px-6 py-4 bg-slate-800/30 border-t border-slate-800">
           <div className="flex flex-wrap gap-4 justify-center">
             <CheckItem label="Doel helder?" />

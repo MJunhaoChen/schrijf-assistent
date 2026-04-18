@@ -3,7 +3,8 @@ export interface Template {
   title: string;
   description: string;
   content: string;
-  category: 'algemeen' | 'it' | 'manager' | 'vastlopen';
+  category: 'algemeen' | 'it' | 'manager' | 'vastlopen' | 'eigen';
+  isCustom?: boolean;
 }
 
 export interface Principle {

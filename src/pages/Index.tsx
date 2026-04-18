@@ -1,14 +1,23 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { principles, templates } from '../data/content';
+import { principles, templates as initialTemplates } from '../data/content';
 import PrincipleCard from '../components/PrincipleCard';
 import TemplateEditor from '../components/TemplateEditor';
+import CreateTemplateModal from '../components/CreateTemplateModal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
-import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X, Star } from 'lucide-react';
+import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X, Star, UserCircle } from 'lucide-react';
+import { Template } from '../types/templates';
 
 const Index = () => {
-  const [selectedTemplate, setSelectedTemplate] = useState(templates[0]);
+  const [customTemplates, setCustomTemplates] = useState<Template[]>(() => {
+    const saved = localStorage.getItem('schrijf-assistent-custom');
+    return saved ? JSON.parse(saved) : [];
+  });
+  
+  const allTemplates = useMemo(() => [...initialTemplates, ...customTemplates], [customTemplates]);
+  
+  const [selectedTemplate, setSelectedTemplate] = useState(allTemplates[0]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('algemeen');
   const [favorites, setFavorites] = useState<string[]>(() => {
@@ -19,6 +28,16 @@ const Index = () => {
   useEffect(() => {
     localStorage.setItem('schrijf-assistent-favs', JSON.stringify(favorites));
   }, [favorites]);
+
+  useEffect(() => {
+    localStorage.setItem('schrijf-assistent-custom', JSON.stringify(customTemplates));
+  }, [customTemplates]);
+
+  const handleSaveCustom = (newTemplate: Template) => {
+    setCustomTemplates(prev => [newTemplate, ...prev]);
+    setSelectedTemplate(newTemplate);
+    setActiveTab('eigen');
+  };
 
   const toggleFavorite = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -33,24 +52,25 @@ const Index = () => {
     { id: 'it', label: 'IT / Dev', icon: Code },
     { id: 'manager', label: 'Manager', icon: Briefcase },
     { id: 'vastlopen', label: 'Ik zit vast', icon: HelpCircle },
+    { id: 'eigen', label: 'Eigen', icon: UserCircle },
   ];
 
   const filteredTemplates = useMemo(() => {
     const query = searchQuery.toLowerCase();
-    return templates.filter(t => 
+    return allTemplates.filter(t => 
       t.title.toLowerCase().includes(query) || 
       t.description.toLowerCase().includes(query) ||
       t.content.toLowerCase().includes(query)
     );
-  }, [searchQuery]);
+  }, [searchQuery, allTemplates]);
 
   const templatesByTab = useMemo(() => {
     if (searchQuery) return filteredTemplates;
     if (activeTab === 'favorieten') {
-      return templates.filter(t => favorites.includes(t.id));
+      return allTemplates.filter(t => favorites.includes(t.id));
     }
     return filteredTemplates.filter(t => t.category === activeTab);
-  }, [filteredTemplates, activeTab, searchQuery, favorites]);
+  }, [filteredTemplates, activeTab, searchQuery, favorites, allTemplates]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans">
@@ -91,7 +111,7 @@ const Index = () => {
                 <span className="w-4 h-[1px] bg-slate-300" /> Kies een Template
               </h2>
               
-              <div className="relative mb-6">
+              <div className="relative mb-4">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                 <Input 
                   placeholder="Zoek een template..." 
@@ -104,6 +124,10 @@ const Index = () => {
                     <X size={14} />
                   </button>
                 )}
+              </div>
+
+              <div className="mb-6">
+                <CreateTemplateModal onSave={handleSaveCustom} />
               </div>
 
               {!searchQuery ? (
@@ -138,7 +162,8 @@ const Index = () => {
                             ))
                           ) : (
                             <div className="text-center py-12 text-slate-400 text-sm">
-                              {activeTab === 'favorieten' ? 'Nog geen favorieten gemarkeerd.' : 'Geen templates gevonden.'}
+                              {activeTab === 'favorieten' ? 'Nog geen favorieten.' : 
+                               activeTab === 'eigen' ? 'Nog geen eigen templates.' : 'Geen templates gevonden.'}
                             </div>
                           )}
                         </div>
