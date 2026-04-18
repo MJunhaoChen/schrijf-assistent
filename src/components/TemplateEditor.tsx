@@ -4,10 +4,20 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Template } from '../types/templates';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Copy, Check, RefreshCw, Eye, PenLine, MessageSquare, Mail, CheckCircle2, Lightbulb, AlertCircle, Target, Users, Zap, AlertTriangle } from 'lucide-react';
+import { Copy, Check, RefreshCw, Eye, PenLine, MessageSquare, Mail, CheckCircle2, Lightbulb, Target, Users, Zap, AlertTriangle, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 
-const VAGUE_WORDS = ['dingen', 'zaken', 'straks', 'misschien', 'even', 'straks', 'zo snel mogelijk', 'wat', 'iets', 'ergens'];
+const VAGUE_WORDS_MAP: Record<string, string> = {
+  'dingen': 'feiten / acties',
+  'zaken': 'onderwerpen / taken',
+  'straks': 'een exact tijdstip',
+  'misschien': 'waarschijnlijk / ik verwacht',
+  'even': 'kort / 5 minuten',
+  'zo snel mogelijk': 'vóór [tijdstip]',
+  'wat': 'specifieke details',
+  'iets': 'een concreet resultaat',
+  'ergens': 'een specifieke locatie/bestand'
+};
 
 const TemplateEditor = ({ template }: { template: Template }) => {
   const [values, setValues] = useState<Record<string, string>>({});
@@ -17,6 +27,7 @@ const TemplateEditor = ({ template }: { template: Template }) => {
   const [copied, setCopied] = useState(false);
   const [format, setFormat] = useState<'chat' | 'email'>('chat');
   const [tone, setTone] = useState<'informal' | 'formal'>('informal');
+  const [showExample, setShowExample] = useState(false);
 
   const placeholders = useMemo(() => {
     const matches = template.content.match(/\[(.*?)\]/g) || [];
@@ -31,21 +42,30 @@ const TemplateEditor = ({ template }: { template: Template }) => {
     setValues(initialValues);
     setCopied(false);
     setFocusedField(null);
+    setShowExample(false);
   }, [template, placeholders]);
 
   const foundVagueWords = useMemo(() => {
     const allText = Object.values(values).join(' ').toLowerCase();
-    return VAGUE_WORDS.filter(word => allText.includes(word));
+    return Object.keys(VAGUE_WORDS_MAP).filter(word => allText.includes(word));
   }, [values]);
 
   const getFieldTip = (field: string) => {
     const f = field.toLowerCase();
-    if (f.includes('probleem') || f.includes('issue')) return "Beschrijf niet alleen dat het niet werkt, maar wat de gebruiker merkt (bijv. 'knop reageert niet' ipv 'bug').";
-    if (f.includes('actie') || f.includes('stap')) return "Maak het klein. Wat is de allereerste volgende stap? Gebruik een werkwoord.";
-    if (f.includes('oorzaak')) return "Houd het feitelijk. Geen aannames, maar wat je zeker weet.";
-    if (f.includes('context') || f.includes('waarom')) return "Waarom is dit nu belangrijk? Wat gebeurt er als we dit niet doen?";
-    if (f.includes('naam')) return "Gebruik de voornaam voor een persoonlijke touch.";
+    if (f.includes('probleem') || f.includes('issue')) return "Beschrijf niet alleen dat het niet werkt, maar wat de gebruiker merkt.";
+    if (f.includes('actie') || f.includes('stap')) return "Maak het klein. Wat is de allereerste volgende stap?";
+    if (f.includes('oorzaak')) return "Houd het feitelijk. Wat weet je zeker?";
     return "Wees zo specifiek mogelijk. Vermijd vage termen.";
+  };
+
+  const loadExample = () => {
+    if (template.example) {
+      setValues(template.example);
+      setShowExample(true);
+      toast.info("Voorbeeld geladen!");
+    } else {
+      toast.error("Geen voorbeeld beschikbaar voor deze template.");
+    }
   };
 
   const finalContent = useMemo(() => {
@@ -97,13 +117,12 @@ const TemplateEditor = ({ template }: { template: Template }) => {
     if (audience.length > 3) score += 20;
     const filledFields = Object.values(values).filter(v => v.length > 2).length;
     score += (filledFields / placeholders.length) * 60;
-    score -= foundVagueWords.length * 10;
+    score -= foundVagueWords.length * 15;
     return Math.max(0, Math.min(100, Math.round(score)));
   }, [goal, audience, values, placeholders.length, foundVagueWords]);
 
   return (
     <div className="space-y-6">
-      {/* De Scherpsteller */}
       <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-xl border border-slate-800">
         <div className="flex items-center gap-2 mb-6">
           <Zap className="text-amber-400" size={20} />
@@ -146,20 +165,20 @@ const TemplateEditor = ({ template }: { template: Template }) => {
           </div>
           
           <div className="flex flex-wrap gap-3">
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={loadExample}
+              className="h-9 px-4 gap-2 rounded-xl border-blue-200 text-blue-600 hover:bg-blue-50"
+            >
+              <Sparkles size={14} /> Bekijk Voorbeeld
+            </Button>
             <div className="bg-slate-100 p-1 rounded-xl flex gap-1">
               <Button variant={format === 'chat' ? 'white' : 'ghost'} size="sm" onClick={() => setFormat('chat')} className={`h-9 px-3 gap-2 rounded-lg ${format === 'chat' ? 'shadow-sm' : 'text-slate-500'}`}>
                 <MessageSquare size={14} /> Chat
               </Button>
               <Button variant={format === 'email' ? 'white' : 'ghost'} size="sm" onClick={() => setFormat('email')} className={`h-9 px-3 gap-2 rounded-lg ${format === 'email' ? 'shadow-sm' : 'text-slate-500'}`}>
                 <Mail size={14} /> E-mail
-              </Button>
-            </div>
-            <div className="bg-slate-100 p-1 rounded-xl flex gap-1">
-              <Button variant={tone === 'informal' ? 'white' : 'ghost'} size="sm" onClick={() => setTone('informal')} className={`h-9 px-4 rounded-lg ${tone === 'informal' ? 'shadow-sm' : 'text-slate-500'}`}>
-                Informeel
-              </Button>
-              <Button variant={tone === 'formal' ? 'white' : 'ghost'} size="sm" onClick={() => setTone('formal')} className={`h-9 px-4 rounded-lg ${tone === 'formal' ? 'shadow-sm' : 'text-slate-500'}`}>
-                Formeel
               </Button>
             </div>
           </div>
@@ -222,14 +241,19 @@ const TemplateEditor = ({ template }: { template: Template }) => {
 
               {foundVagueWords.length > 0 && (
                 <div className="bg-amber-50 rounded-2xl border border-amber-100 p-5 animate-in zoom-in duration-300">
-                  <div className="flex items-center gap-2 text-amber-700 mb-2">
+                  <div className="flex items-center gap-2 text-amber-700 mb-3">
                     <AlertTriangle size={16} />
                     <h4 className="text-xs font-bold uppercase tracking-wider">Vage Woorden Alert</h4>
                   </div>
-                  <p className="text-[11px] text-amber-800 mb-2">Je gebruikt woorden die je tekst zwakker maken:</p>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="space-y-3">
                     {foundVagueWords.map(word => (
-                      <span key={word} className="px-2 py-0.5 bg-amber-200 text-amber-900 rounded text-[10px] font-bold">{word}</span>
+                      <div key={word} className="flex items-center justify-between bg-white/50 p-2 rounded-lg border border-amber-100">
+                        <span className="text-[10px] font-bold text-amber-900 uppercase">{word}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[9px] text-slate-400 uppercase">Gebruik liever:</span>
+                          <span className="px-2 py-0.5 bg-amber-200 text-amber-900 rounded text-[10px] font-bold">{VAGUE_WORDS_MAP[word]}</span>
+                        </div>
+                      </div>
                     ))}
                   </div>
                 </div>
