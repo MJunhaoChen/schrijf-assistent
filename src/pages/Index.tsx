@@ -40,14 +40,15 @@ const Index = () => {
   const [history, setHistory] = useState<any[]>([]);
 
   // Settings
-  const [userName, setUserName] = useState(() => {
-    return localStorage.getItem('schrijf-assistent-name') || '';
-  });
-  const [defaultGreeting, setDefaultGreeting] = useState(() => {
-    return localStorage.getItem('schrijf-assistent-greeting') || '';
-  });
-  const [defaultClosing, setDefaultClosing] = useState(() => {
-    return localStorage.getItem('schrijf-assistent-closing') || '';
+  const [settings, setSettings] = useState<Record<string, string>>(() => {
+    const saved = localStorage.getItem('schrijf-assistent-settings');
+    return saved
+      ? JSON.parse(saved)
+      : {
+          name: '',
+          defaultGreeting: '',
+          defaultClosing: '',
+        };
   });
 
   // Dialog states
@@ -63,12 +64,8 @@ const Index = () => {
   }, [customTemplates]);
 
   useEffect(() => {
-    localStorage.setItem('schrijf-assistent-greeting', defaultGreeting);
-  }, [defaultGreeting]);
-
-  useEffect(() => {
-    localStorage.setItem('schrijf-assistent-closing', defaultClosing);
-  }, [defaultClosing]);
+    localStorage.setItem('schrijf-assistent-settings', JSON.stringify(settings));
+  }, [settings]);
 
   const loadHistory = () => {
     const saved = localStorage.getItem('schrijf-assistent-history');
@@ -101,16 +98,8 @@ const Index = () => {
     toast.success("Template verwijderd");
   };
 
-  const handleSetUserName = (name: string) => {
-    setUserName(name);
-  };
-
-  const handleSetDefaultGreeting = (value: string) => {
-    setDefaultGreeting(value);
-  };
-
-  const handleSetDefaultClosing = (value: string) => {
-    setDefaultClosing(value);
+  const handleSaveSettings = (updatedSettings: Partial<Record<string, string>>) => {
+    setSettings(prev => ({ ...prev, ...updatedSettings }));
   };
 
   const confirmReset = () => {
@@ -175,14 +164,10 @@ const Index = () => {
             </div>
             <h1 className="text-xl font-bold tracking-tight">SchrijfAssistent</h1>
           </div>
-<SettingsModal
-                userName={userName}
-                setUserName={handleSetUserName}
-                defaultGreeting={defaultGreeting}
-                setDefaultGreeting={handleSetDefaultGreeting}
-                defaultClosing={defaultClosing}
-                setDefaultClosing={handleSetDefaultClosing}
-              />
+          <SettingsModal
+            settings={settings}
+            onSave={handleSaveSettings}
+          />
         </div>
       </header>
 
@@ -343,9 +328,7 @@ const Index = () => {
             <div className="sticky top-24">
               <TemplateEditor
                 template={selectedTemplate}
-                userName={userName}
-                defaultGreeting={defaultGreeting}
-                defaultClosing={defaultClosing}
+                settings={settings}
               />
               
               <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">

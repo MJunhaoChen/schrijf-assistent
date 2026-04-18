@@ -19,8 +19,11 @@ const VAGUE_WORDS_MAP: Record<string, string> = {
   'ergens': 'een specifieke locatie/bestand'
 };
 
-const TemplateEditor = ({ template, userName, defaultGreeting, defaultClosing }: { template: Template; userName: string; defaultGreeting: string; defaultClosing: string }) => {
+const TemplateEditor = ({ template, settings }: { template: Template; settings: Record<string, string> }) => {
   const [values, setValues] = useState<Record<string, string>>({});
+  const userName = settings.name || '';
+  const defaultGreeting = settings.defaultGreeting || '';
+  const defaultClosing = settings.defaultClosing || '';
   const [goal, setGoal] = useState('');
   const [audience, setAudience] = useState('');
   const [focusedField, setFocusedField] = useState<string | null>(null);
@@ -148,7 +151,7 @@ const TemplateEditor = ({ template, userName, defaultGreeting, defaultClosing }:
     }
 
     return text;
-  }, [template.content, values, format, tone, template.title, userName]);
+  }, [template.content, values, format, tone, template.title, settings]);
 
   const handleCopy = () => {
     let copyText = finalContent;

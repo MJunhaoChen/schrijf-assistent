@@ -14,36 +14,26 @@ import { Label } from "@/components/ui/label";
 import { Settings, Save } from 'lucide-react';
 
 interface SettingsModalProps {
-  userName: string;
-  setUserName: (name: string) => void;
-  defaultGreeting: string;
-  setDefaultGreeting: (value: string) => void;
-  defaultClosing: string;
-  setDefaultClosing: (value: string) => void;
+  settings: Record<string, string>;
+  onSave: (settings: Record<string, string>) => void;
 }
 
-const SettingsModal: React.FC<SettingsModalProps> = ({ userName, setUserName, defaultGreeting, setDefaultGreeting, defaultClosing, setDefaultClosing }) => {
-  const [tempName, setTempName] = useState(userName);
-  const [tempGreeting, setTempGreeting] = useState(defaultGreeting);
-  const [tempClosing, setTempClosing] = useState(defaultClosing);
+const SETTINGS_FIELDS = [
+  { key: 'name', label: 'Jouw naam', placeholder: 'Voer je naam in' },
+  { key: 'defaultGreeting', label: 'Standaard aanhef', placeholder: 'Bijv. Hoi' },
+  { key: 'defaultClosing', label: 'Standaard afsluiting', placeholder: 'Bijv. Groetjes' },
+];
+
+const SettingsModal: React.FC<SettingsModalProps> = ({ settings, onSave }) => {
+  const [tempSettings, setTempSettings] = useState(settings);
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
-    setTempName(userName);
-  }, [userName]);
-
-  useEffect(() => {
-    setTempGreeting(defaultGreeting);
-  }, [defaultGreeting]);
-
-  useEffect(() => {
-    setTempClosing(defaultClosing);
-  }, [defaultClosing]);
+    setTempSettings(settings);
+  }, [settings]);
 
   const handleSave = () => {
-    setUserName(tempName);
-    setDefaultGreeting(tempGreeting);
-    setDefaultClosing(tempClosing);
+    onSave(tempSettings);
     setIsOpen(false);
   };
 
@@ -63,33 +53,17 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ userName, setUserName, de
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
-          <div>
-            <Label htmlFor="name">Jouw naam</Label>
-            <Input
-              id="name"
-              value={tempName}
-              onChange={(e) => setTempName(e.target.value)}
-              placeholder="Voer je naam in"
-            />
-          </div>
-          <div>
-            <Label htmlFor="greeting">Standaard aanhef</Label>
-            <Input
-              id="greeting"
-              value={tempGreeting}
-              onChange={(e) => setTempGreeting(e.target.value)}
-              placeholder="Bijv. Hoi"
-            />
-          </div>
-          <div>
-            <Label htmlFor="closing">Standaard afsluiting</Label>
-            <Input
-              id="closing"
-              value={tempClosing}
-              onChange={(e) => setTempClosing(e.target.value)}
-              placeholder="Bijv. Groetjes"
-            />
-          </div>
+          {SETTINGS_FIELDS.map(field => (
+            <div key={field.key}>
+              <Label htmlFor={field.key}>{field.label}</Label>
+              <Input
+                id={field.key}
+                value={tempSettings[field.key] || ''}
+                onChange={(e) => setTempSettings(prev => ({ ...prev, [field.key]: e.target.value }))}
+                placeholder={field.placeholder}
+              />
+            </div>
+          ))}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => setIsOpen(false)} className="rounded-xl">
