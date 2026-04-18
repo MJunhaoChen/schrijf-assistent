@@ -16,18 +16,34 @@ import { Settings, Save } from 'lucide-react';
 interface SettingsModalProps {
   userName: string;
   setUserName: (name: string) => void;
+  defaultGreeting: string;
+  setDefaultGreeting: (value: string) => void;
+  defaultClosing: string;
+  setDefaultClosing: (value: string) => void;
 }
 
-const SettingsModal: React.FC<SettingsModalProps> = ({ userName, setUserName }) => {
+const SettingsModal: React.FC<SettingsModalProps> = ({ userName, setUserName, defaultGreeting, setDefaultGreeting, defaultClosing, setDefaultClosing }) => {
   const [tempName, setTempName] = useState(userName);
+  const [tempGreeting, setTempGreeting] = useState(defaultGreeting);
+  const [tempClosing, setTempClosing] = useState(defaultClosing);
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
     setTempName(userName);
   }, [userName]);
 
+  useEffect(() => {
+    setTempGreeting(defaultGreeting);
+  }, [defaultGreeting]);
+
+  useEffect(() => {
+    setTempClosing(defaultClosing);
+  }, [defaultClosing]);
+
   const handleSave = () => {
     setUserName(tempName);
+    setDefaultGreeting(tempGreeting);
+    setDefaultClosing(tempClosing);
     setIsOpen(false);
   };
 
@@ -54,6 +70,24 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ userName, setUserName }) 
               value={tempName}
               onChange={(e) => setTempName(e.target.value)}
               placeholder="Voer je naam in"
+            />
+          </div>
+          <div>
+            <Label htmlFor="greeting">Standaard aanhef</Label>
+            <Input
+              id="greeting"
+              value={tempGreeting}
+              onChange={(e) => setTempGreeting(e.target.value)}
+              placeholder="Bijv. Hoi"
+            />
+          </div>
+          <div>
+            <Label htmlFor="closing">Standaard afsluiting</Label>
+            <Input
+              id="closing"
+              value={tempClosing}
+              onChange={(e) => setTempClosing(e.target.value)}
+              placeholder="Bijv. Groetjes"
             />
           </div>
         </div>

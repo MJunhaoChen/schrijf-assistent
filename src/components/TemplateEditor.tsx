@@ -19,7 +19,7 @@ const VAGUE_WORDS_MAP: Record<string, string> = {
   'ergens': 'een specifieke locatie/bestand'
 };
 
-const TemplateEditor = ({ template, userName }: { template: Template; userName: string }) => {
+const TemplateEditor = ({ template, userName, defaultGreeting, defaultClosing }: { template: Template; userName: string; defaultGreeting: string; defaultClosing: string }) => {
   const [values, setValues] = useState<Record<string, string>>({});
   const [goal, setGoal] = useState('');
   const [audience, setAudience] = useState('');
@@ -136,8 +136,14 @@ const TemplateEditor = ({ template, userName }: { template: Template; userName: 
 
     if (format === 'email') {
       const subject = `Onderwerp: ${template.title}\n\n`;
-      const greeting = tone === 'formal' ? "Geachte heer/mevrouw,\n\n" : `Hoi ${values['naam'] || '[naam]'},\n\n`;
-      const closing = tone === 'formal' ? "\n\nMet vriendelijke groet,\n" + (userName || '[Jouw Naam]') : "\n\nGroetjes,\n" + (userName || '[Jouw Naam]');
+      const greeting = defaultGreeting
+        ? `${defaultGreeting} ${values['naam'] || '[naam]'},\n\n`
+        : tone === 'formal'
+          ? "Geachte heer/mevrouw,\n\n"
+          : `Hoi ${values['naam'] || '[naam]'},\n\n`;
+      const senderName = userName || values['naam'] || '[naam]';
+      const closingPhrase = defaultClosing || (tone === 'formal' ? 'Met vriendelijke groet' : 'Groetjes');
+      const closing = `\n\n${closingPhrase},\n${senderName}`;
       return subject + greeting + text + closing;
     }
 
