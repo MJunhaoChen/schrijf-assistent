@@ -227,6 +227,14 @@ const TemplateEditor = ({ template }: { template: Template }) => {
                 <Mail size={14} /> E-mail
               </Button>
             </div>
+            <div className="bg-slate-100 p-1 rounded-xl flex gap-1">
+              <Button variant={tone === 'informal' ? 'white' : 'ghost'} size="sm" onClick={() => setTone('informal')} className={`h-9 px-3 gap-2 rounded-lg ${tone === 'informal' ? 'shadow-sm' : 'text-slate-500'}`}>
+                <MessageSquare size={14} /> Informeel
+              </Button>
+              <Button variant={tone === 'formal' ? 'white' : 'ghost'} size="sm" onClick={() => setTone('formal')} className={`h-9 px-3 gap-2 rounded-lg ${tone === 'formal' ? 'shadow-sm' : 'text-slate-500'}`}>
+                <Mail size={14} /> Formeel
+              </Button>
+            </div>
           </div>
         </div>
 
