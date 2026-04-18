@@ -143,12 +143,6 @@ const Index = () => {
             </div>
             <h1 className="text-xl font-bold tracking-tight">SchrijfAssistent</h1>
           </div>
-          <div className="hidden md:flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 rounded-full text-blue-600 text-xs font-bold uppercase tracking-wider">
-              <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
-              Pro Mode Actief
-            </div>
-          </div>
         </div>
       </header>
 

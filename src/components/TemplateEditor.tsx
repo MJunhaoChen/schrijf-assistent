@@ -4,13 +4,13 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Template } from '../types/templates';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Copy, Check, RefreshCw, Eye, PenLine, CheckCircle2, MessageSquare, Mail, Zap, Info, Clock, AlignLeft, Hash, Sparkles } from 'lucide-react';
+import { Copy, Check, RefreshCw, Eye, PenLine, MessageSquare, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 
 const TemplateEditor = ({ template }: { template: Template }) => {
   const [values, setValues] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
-  const [format, setFormat] = useState<'chat' | 'email' | 'slack'>('chat');
+  const [format, setFormat] = useState<'chat' | 'email'>('chat');
   const [tone, setTone] = useState<'informal' | 'formal'>('informal');
 
   const placeholders = useMemo(() => {
@@ -30,10 +30,7 @@ const TemplateEditor = ({ template }: { template: Template }) => {
   const finalContent = useMemo(() => {
     let text = template.content;
     Object.entries(values).forEach(([key, value]) => {
-      const replacement = value.trim() || `[${key}]`;
-      // In Slack mode, we make the filled-in values bold
-      const formattedReplacement = format === 'slack' && value.trim() ? `*${replacement}*` : replacement;
-      text = text.split(`[${key}]`).join(formattedReplacement);
+      text = text.split(`[${key}]`).join(value.trim() || `[${key}]`);
     });
 
     if (tone === 'formal') {
@@ -47,44 +44,11 @@ const TemplateEditor = ({ template }: { template: Template }) => {
       return subject + greeting + text + closing;
     }
 
-    if (format === 'slack') {
-      return `*${template.title}*\n\n${text}`;
-    }
-
     return text;
   }, [template.content, values, format, tone, template.title]);
 
-  // Statistieken & Analyse
-  const wordCount = finalContent.trim().split(/\s+/).length;
-  const sentences = finalContent.split(/[.!?]+/).filter(s => s.trim().length > 0);
-  const avgSentenceLength = sentences.length > 0 ? wordCount / sentences.length : 0;
-  
-  // Leesbaarheidsscore (simpele versie van Flesch-Kincaid / B1 check)
-  const readabilityScore = useMemo(() => {
-    if (wordCount < 5) return 100;
-    let score = 100 - (avgSentenceLength * 2);
-    const difficultWords = finalContent.match(/\b\w{10,}\b/g) || [];
-    score -= (difficultWords.length / wordCount) * 100;
-    return Math.max(0, Math.min(100, Math.round(score)));
-  }, [finalContent, wordCount, avgSentenceLength]);
-
-  const getReadabilityLabel = (score: number) => {
-    if (score > 80) return { label: 'Zeer Eenvoudig (A1/A2)', color: 'text-green-500' };
-    if (score > 60) return { label: 'Duidelijk (B1)', color: 'text-blue-500' };
-    if (score > 40) return { label: 'Gemiddeld (B2)', color: 'text-amber-500' };
-    return { label: 'Complex (C1)', color: 'text-red-500' };
-  };
-
-  const readability = getReadabilityLabel(readabilityScore);
-
-  // Feedback logica
-  const passiveWords = ['wordt', 'worden', 'zullen', 'zouden', 'kunnen', 'geprobeerd'];
-  const hasPassiveVoice = passiveWords.some(word => finalContent.toLowerCase().includes(word));
-  const hasLongSentences = sentences.some(s => s.trim().split(/\s+/).length > 20);
-
   const handleCopy = () => {
     let copyText = finalContent;
-    // Verwijder eventuele overgebleven placeholders
     placeholders.forEach(p => {
       copyText = copyText.split(`[${p}]`).join("");
     });
@@ -124,14 +88,6 @@ const TemplateEditor = ({ template }: { template: Template }) => {
                 className={`h-9 px-3 gap-2 rounded-lg ${format === 'chat' ? 'shadow-sm' : 'text-slate-500'}`}
               >
                 <MessageSquare size={14} /> Chat
-              </Button>
-              <Button 
-                variant={format === 'slack' ? 'white' : 'ghost'} 
-                size="sm" 
-                onClick={() => setFormat('slack')}
-                className={`h-9 px-3 gap-2 rounded-lg ${format === 'slack' ? 'shadow-sm' : 'text-slate-500'}`}
-              >
-                <Hash size={14} /> Slack
               </Button>
               <Button 
                 variant={format === 'email' ? 'white' : 'ghost'} 
@@ -203,15 +159,9 @@ const TemplateEditor = ({ template }: { template: Template }) => {
         <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl blur opacity-20 group-hover:opacity-30 transition duration-1000"></div>
         <div className="relative bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-slate-800">
           <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/50 backdrop-blur-sm">
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 text-slate-400">
-                <Eye size={16} />
-                <span className="text-xs font-bold uppercase tracking-widest">Preview</span>
-              </div>
-              <div className="flex gap-3">
-                <Metric icon={AlignLeft} value={`${wordCount} woorden`} />
-                <Metric icon={Sparkles} value={`${readabilityScore}% leesbaar`} className={readability.color} />
-              </div>
+            <div className="flex items-center gap-2 text-slate-400">
+              <Eye size={16} />
+              <span className="text-xs font-bold uppercase tracking-widest">Preview</span>
             </div>
             <Button 
               onClick={handleCopy} 
@@ -226,61 +176,10 @@ const TemplateEditor = ({ template }: { template: Template }) => {
               {finalContent}
             </pre>
           </div>
-          
-          <div className="px-8 py-4 bg-slate-800/30 border-t border-slate-800 flex justify-between items-center">
-            <div className="flex gap-6">
-              <CheckItem label={readability.label} active={readabilityScore > 60} />
-              <CheckItem label="Korte zinnen" active={!hasLongSentences} />
-              <CheckItem label="Actief" active={!hasPassiveVoice} />
-            </div>
-            <div className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">
-              {format.toUpperCase()} MODE
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {(hasPassiveVoice || hasLongSentences) && (
-          <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl flex gap-3 items-start">
-            <Zap size={18} className="text-amber-600 mt-0.5 shrink-0" />
-            <div>
-              <p className="text-sm font-bold text-amber-900">Schrijf-Coach Advies</p>
-              <ul className="text-xs text-amber-700 leading-relaxed list-disc ml-4 mt-1">
-                {hasPassiveVoice && <li>Vervang passieve woorden (wordt, kunnen) door actieve werkwoorden.</li>}
-                {hasLongSentences && <li>Sommige zinnen zijn erg lang. Knip ze op voor betere leesbaarheid.</li>}
-              </ul>
-            </div>
-          </div>
-        )}
-        <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl flex gap-3 items-start">
-          <Info size={18} className="text-blue-600 mt-0.5 shrink-0" />
-          <div>
-            <p className="text-sm font-bold text-blue-900">Leesbaarheid: {readability.label}</p>
-            <p className="text-xs text-blue-700 leading-relaxed">
-              {readabilityScore > 60 
-                ? "Je tekst is goed te begrijpen voor een breed publiek. Lekker bezig!" 
-                : "Probeer kortere woorden en zinnen te gebruiken om je boodschap duidelijker te maken."}
-            </p>
-          </div>
         </div>
       </div>
     </div>
   );
 };
-
-const Metric = ({ icon: Icon, value, className }: { icon: any, value: string, className?: string }) => (
-  <div className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider bg-slate-800/50 px-2 py-1 rounded-md ${className || 'text-slate-500'}`}>
-    <Icon size={12} />
-    {value}
-  </div>
-);
-
-const CheckItem = ({ label, active }: { label: string, active: boolean }) => (
-  <div className={`flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider transition-colors ${active ? 'text-blue-400' : 'text-slate-600'}`}>
-    <CheckCircle2 size={12} className={active ? 'text-blue-500' : 'text-slate-700'} />
-    {label}
-  </div>
-);
 
 export default TemplateEditor;
