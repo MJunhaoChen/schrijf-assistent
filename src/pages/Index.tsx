@@ -6,7 +6,7 @@ import CreateTemplateModal from '../components/CreateTemplateModal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
-import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X, Star, UserCircle } from 'lucide-react';
+import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X, Star, UserCircle, History, Clock } from 'lucide-react';
 import { Template } from '../types/templates';
 
 const Index = () => {
@@ -24,6 +24,7 @@ const Index = () => {
     const saved = localStorage.getItem('schrijf-assistent-favs');
     return saved ? JSON.parse(saved) : [];
   });
+  const [history, setHistory] = useState<any[]>([]);
 
   useEffect(() => {
     localStorage.setItem('schrijf-assistent-favs', JSON.stringify(favorites));
@@ -32,6 +33,20 @@ const Index = () => {
   useEffect(() => {
     localStorage.setItem('schrijf-assistent-custom', JSON.stringify(customTemplates));
   }, [customTemplates]);
+
+  useEffect(() => {
+    const loadHistory = () => {
+      const saved = localStorage.getItem('schrijf-assistent-history');
+      if (saved) setHistory(JSON.parse(saved));
+    };
+    loadHistory();
+    window.addEventListener('storage', loadHistory);
+    const interval = setInterval(loadHistory, 2000); // Simpele poll voor demo
+    return () => {
+      window.removeEventListener('storage', loadHistory);
+      clearInterval(interval);
+    };
+  }, []);
 
   const handleSaveCustom = (newTemplate: Template) => {
     setCustomTemplates(prev => [newTemplate, ...prev]);
@@ -82,10 +97,10 @@ const Index = () => {
             </div>
             <h1 className="text-xl font-bold tracking-tight">SchrijfAssistent</h1>
           </div>
-          <div className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-500">
-            <div className="flex items-center gap-2 px-3 py-1 bg-slate-100 rounded-full text-slate-600">
-              <span className="w-2 h-2 bg-green-500 rounded-full" />
-              Reader-first focus
+          <div className="hidden md:flex items-center gap-4">
+            <div className="flex items-center gap-2 px-3 py-1 bg-blue-50 rounded-full text-blue-600 text-xs font-bold uppercase tracking-wider">
+              <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse" />
+              Pro Mode Actief
             </div>
           </div>
         </div>
@@ -115,7 +130,7 @@ const Index = () => {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                 <Input 
                   placeholder="Zoek een template..." 
-                  className="pl-10 bg-slate-50 border-slate-200 focus-visible:ring-blue-500 h-11"
+                  className="pl-10 bg-slate-50 border-slate-200 focus-visible:ring-blue-500 h-11 rounded-xl"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -147,7 +162,7 @@ const Index = () => {
 
                   {categories.map((cat) => (
                     <TabsContent key={cat.id} value={cat.id} className="mt-0">
-                      <ScrollArea className="h-[400px] pr-4">
+                      <ScrollArea className="h-[350px] pr-4">
                         <div className="space-y-2.5">
                           {templatesByTab.length > 0 ? (
                             templatesByTab.map((t) => (
@@ -172,7 +187,7 @@ const Index = () => {
                   ))}
                 </Tabs>
               ) : (
-                <ScrollArea className="h-[450px] pr-4">
+                <ScrollArea className="h-[400px] pr-4">
                   <div className="space-y-2.5">
                     {templatesByTab.length > 0 ? (
                       templatesByTab.map((t) => (
@@ -194,6 +209,25 @@ const Index = () => {
                 </ScrollArea>
               )}
             </section>
+
+            {/* History Section */}
+            {history.length > 0 && (
+              <section className="bg-slate-900 rounded-2xl p-5 text-white shadow-xl">
+                <h2 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
+                  <History size={14} /> Laatst Gekopieerd
+                </h2>
+                <div className="space-y-3">
+                  {history.map((item) => (
+                    <div key={item.id} className="p-3 bg-slate-800/50 rounded-xl border border-slate-700/50 hover:bg-slate-800 transition-colors cursor-default">
+                      <p className="text-xs text-slate-300 line-clamp-2 italic mb-2">"{item.text}"</p>
+                      <div className="flex items-center gap-1.5 text-[9px] text-slate-500 font-bold uppercase">
+                        <Clock size={10} /> {item.date}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
           </div>
 
           <div className="lg:col-span-8">
@@ -201,20 +235,20 @@ const Index = () => {
               <TemplateEditor template={selectedTemplate} />
               
               <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
-                  <h4 className="text-slate-800 font-bold text-sm mb-2 flex items-center gap-2">
-                    <Layout size={16} className="text-blue-500" /> Waarom dit werkt?
+                <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
+                  <h4 className="text-slate-800 font-bold text-sm mb-3 flex items-center gap-2">
+                    <Layout size={18} className="text-blue-500" /> Waarom dit werkt?
                   </h4>
                   <p className="text-slate-500 text-xs leading-relaxed">
                     Door een vaste structuur te gebruiken, hoeft de lezer niet te zoeken naar de kern. Je bespaart hen tijd en voorkomt misverstanden.
                   </p>
                 </div>
-                <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
-                  <h4 className="text-slate-800 font-bold text-sm mb-2 flex items-center gap-2">
-                    <PenTool size={16} className="text-blue-500" /> Pro-tip
+                <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
+                  <h4 className="text-slate-800 font-bold text-sm mb-3 flex items-center gap-2">
+                    <Zap size={18} className="text-amber-500" /> Pro-tip: Actief schrijven
                   </h4>
                   <p className="text-slate-500 text-xs leading-relaxed">
-                    Gebruik actieve taal. In plaats van "Er wordt gekeken naar...", schrijf "Ik kijk naar...". Dat is veel duidelijker en directer.
+                    Vermijd hulpwerkwoorden. In plaats van "Ik zou willen vragen of...", schrijf "Kun je...". Dat is krachtiger en bespaart woorden.
                   </p>
                 </div>
               </div>
