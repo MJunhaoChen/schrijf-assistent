@@ -69,17 +69,17 @@ const Index = () => {
               </div>
             </section>
 
-            <section className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-              <h2 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 px-2 flex items-center gap-2">
+            <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+              <h2 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 px-1 flex items-center gap-2">
                 <span className="w-4 h-[1px] bg-slate-300" /> Kies een Template
               </h2>
               
               {/* Search Bar */}
-              <div className="relative mb-4">
+              <div className="relative mb-6">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                 <Input 
                   placeholder="Zoek een template..." 
-                  className="pl-10 bg-slate-50 border-slate-200 focus-visible:ring-blue-500"
+                  className="pl-10 bg-slate-50 border-slate-200 focus-visible:ring-blue-500 h-11"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -95,12 +95,12 @@ const Index = () => {
 
               {!searchQuery ? (
                 <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-                  <TabsList className="grid grid-cols-2 mb-4 bg-slate-100 p-1">
+                  <TabsList className="grid grid-cols-2 gap-1.5 mb-6 bg-slate-100 p-1.5 rounded-xl h-auto">
                     {categories.map((cat) => (
                       <TabsTrigger 
                         key={cat.id} 
                         value={cat.id}
-                        className="text-[10px] uppercase font-bold py-2 data-[state=active]:bg-white data-[state=active]:shadow-sm"
+                        className="text-[10px] uppercase font-bold py-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-lg"
                       >
                         <cat.icon size={12} className="mr-1.5" />
                         {cat.label}
@@ -111,7 +111,7 @@ const Index = () => {
                   {categories.map((cat) => (
                     <TabsContent key={cat.id} value={cat.id} className="mt-0">
                       <ScrollArea className="h-[400px] pr-4">
-                        <div className="space-y-2">
+                        <div className="space-y-2.5">
                           {templatesByTab.map((t) => (
                             <TemplateButton 
                               key={t.id} 
@@ -127,7 +127,7 @@ const Index = () => {
                 </Tabs>
               ) : (
                 <ScrollArea className="h-[450px] pr-4">
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {templatesByTab.length > 0 ? (
                       templatesByTab.map((t) => (
                         <TemplateButton 
@@ -183,14 +183,14 @@ const Index = () => {
 const TemplateButton = ({ template, isSelected, onClick }: { template: any, isSelected: boolean, onClick: () => void }) => (
   <button
     onClick={onClick}
-    className={`w-full text-left p-3 rounded-xl transition-all border ${
+    className={`w-full text-left p-4 rounded-xl transition-all border ${
       isSelected
         ? 'bg-blue-50 border-blue-200 text-blue-700 shadow-sm'
         : 'bg-transparent border-transparent hover:bg-slate-50 text-slate-600'
     }`}
   >
     <div className="font-bold text-sm">{template.title}</div>
-    <div className="text-xs opacity-70 line-clamp-1">{template.description}</div>
+    <div className="text-xs opacity-70 line-clamp-1 mt-0.5">{template.description}</div>
   </button>
 );
 
