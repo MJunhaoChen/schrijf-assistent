@@ -6,7 +6,7 @@ import CreateTemplateModal from '../components/CreateTemplateModal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
-import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X, Star, UserCircle, History, Clock } from 'lucide-react';
+import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X, Star, UserCircle, History, Clock, Zap } from 'lucide-react';
 import { Template } from '../types/templates';
 
 const Index = () => {
