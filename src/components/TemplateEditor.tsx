@@ -1,21 +1,21 @@
+"use client";
+
 import React, { useState, useEffect, useMemo } from 'react';
 import { Template } from '../types/templates';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Copy, Check, RefreshCw, Eye, PenLine } from 'lucide-react';
+import { Copy, Check, RefreshCw, Eye, PenLine, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const TemplateEditor = ({ template }: { template: Template }) => {
   const [values, setValues] = useState<Record<string, string>>({});
   const [copied, setCopied] = useState(false);
 
-  // Extraheer alle placeholders tussen [ ]
   const placeholders = useMemo(() => {
     const matches = template.content.match(/\[(.*?)\]/g) || [];
     return Array.from(new Set(matches.map(m => m.slice(1, -1))));
   }, [template]);
 
-  // Reset waarden als de template verandert
   useEffect(() => {
     const initialValues: Record<string, string> = {};
     placeholders.forEach(p => {
@@ -25,19 +25,15 @@ const TemplateEditor = ({ template }: { template: Template }) => {
     setCopied(false);
   }, [template, placeholders]);
 
-  // Genereer de uiteindelijke tekst
   const finalContent = useMemo(() => {
     let text = template.content;
     Object.entries(values).forEach(([key, value]) => {
-      const displayValue = value.trim() || `[${key}]`;
-      // We vervangen de placeholder inclusief de haakjes
       text = text.split(`[${key}]`).join(value.trim() || `[${key}]`);
     });
     return text;
   }, [template.content, values]);
 
   const handleCopy = () => {
-    // Bij kopiëren willen we de tekst ZONDER de overgebleven haakjes als ze niet zijn ingevuld
     let copyText = template.content;
     Object.entries(values).forEach(([key, value]) => {
       copyText = copyText.split(`[${key}]`).join(value.trim() || "");
@@ -45,9 +41,11 @@ const TemplateEditor = ({ template }: { template: Template }) => {
     
     navigator.clipboard.writeText(copyText.trim());
     setCopied(true);
-    toast.success("Tekst gekopieerd zonder haakjes!");
+    toast.success("Tekst gekopieerd!");
     setTimeout(() => setCopied(false), 2000);
   };
+
+  const charCount = finalContent.length;
 
   return (
     <div className="space-y-6">
@@ -90,12 +88,17 @@ const TemplateEditor = ({ template }: { template: Template }) => {
         </div>
       </div>
 
-      {/* Preview & Copy Section */}
       <div className="bg-slate-900 rounded-2xl shadow-xl overflow-hidden">
         <div className="p-4 border-b border-slate-800 flex justify-between items-center">
-          <div className="flex items-center gap-2 text-slate-400">
-            <Eye size={16} />
-            <span className="text-xs font-bold uppercase tracking-widest">Resultaat Preview</span>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 text-slate-400">
+              <Eye size={16} />
+              <span className="text-xs font-bold uppercase tracking-widest">Preview</span>
+            </div>
+            <div className="h-4 w-[1px] bg-slate-700" />
+            <span className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">
+              {charCount} tekens
+            </span>
           </div>
           <Button 
             onClick={handleCopy} 
@@ -110,12 +113,26 @@ const TemplateEditor = ({ template }: { template: Template }) => {
             {finalContent}
           </pre>
         </div>
-        <div className="px-6 py-3 bg-slate-800/50 text-[10px] text-slate-500 text-center uppercase tracking-widest">
-          De tekst wordt gekopieerd zonder de resterende haakjes
+        
+        {/* Final Checklist */}
+        <div className="px-6 py-4 bg-slate-800/30 border-t border-slate-800">
+          <div className="flex flex-wrap gap-4 justify-center">
+            <CheckItem label="Doel helder?" />
+            <CheckItem label="Concreet?" />
+            <CheckItem label="Actieve taal?" />
+            <CheckItem label="Kort genoeg?" />
+          </div>
         </div>
       </div>
     </div>
   );
 };
+
+const CheckItem = ({ label }: { label: string }) => (
+  <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+    <CheckCircle2 size={12} className="text-slate-600" />
+    {label}
+  </div>
+);
 
 export default TemplateEditor;

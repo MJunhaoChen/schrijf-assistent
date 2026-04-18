@@ -1,18 +1,34 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { principles, templates } from '../data/content';
 import PrincipleCard from '../components/PrincipleCard';
 import TemplateEditor from '../components/TemplateEditor';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
-import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X } from 'lucide-react';
+import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X, Star } from 'lucide-react';
 
 const Index = () => {
   const [selectedTemplate, setSelectedTemplate] = useState(templates[0]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('algemeen');
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    const saved = localStorage.getItem('schrijf-assistent-favs');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('schrijf-assistent-favs', JSON.stringify(favorites));
+  }, [favorites]);
+
+  const toggleFavorite = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setFavorites(prev => 
+      prev.includes(id) ? prev.filter(fav => fav !== id) : [...prev, id]
+    );
+  };
 
   const categories = [
+    { id: 'favorieten', label: 'Favorieten', icon: Star },
     { id: 'algemeen', label: 'Algemeen', icon: MessageSquare },
     { id: 'it', label: 'IT / Dev', icon: Code },
     { id: 'manager', label: 'Manager', icon: Briefcase },
@@ -30,12 +46,14 @@ const Index = () => {
 
   const templatesByTab = useMemo(() => {
     if (searchQuery) return filteredTemplates;
+    if (activeTab === 'favorieten') {
+      return templates.filter(t => favorites.includes(t.id));
+    }
     return filteredTemplates.filter(t => t.category === activeTab);
-  }, [filteredTemplates, activeTab, searchQuery]);
+  }, [filteredTemplates, activeTab, searchQuery, favorites]);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans">
-      {/* Header */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -56,7 +74,6 @@ const Index = () => {
       <main className="max-w-7xl mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
-          {/* Left Column: Principles & Navigation */}
           <div className="lg:col-span-4 space-y-8">
             <section>
               <h2 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 flex items-center gap-2">
@@ -74,7 +91,6 @@ const Index = () => {
                 <span className="w-4 h-[1px] bg-slate-300" /> Kies een Template
               </h2>
               
-              {/* Search Bar */}
               <div className="relative mb-6">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                 <Input 
@@ -84,10 +100,7 @@ const Index = () => {
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
                 {searchQuery && (
-                  <button 
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  >
+                  <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                     <X size={14} />
                   </button>
                 )}
@@ -112,14 +125,22 @@ const Index = () => {
                     <TabsContent key={cat.id} value={cat.id} className="mt-0">
                       <ScrollArea className="h-[400px] pr-4">
                         <div className="space-y-2.5">
-                          {templatesByTab.map((t) => (
-                            <TemplateButton 
-                              key={t.id} 
-                              template={t} 
-                              isSelected={selectedTemplate.id === t.id}
-                              onClick={() => setSelectedTemplate(t)}
-                            />
-                          ))}
+                          {templatesByTab.length > 0 ? (
+                            templatesByTab.map((t) => (
+                              <TemplateButton 
+                                key={t.id} 
+                                template={t} 
+                                isSelected={selectedTemplate.id === t.id}
+                                isFavorite={favorites.includes(t.id)}
+                                onToggleFavorite={(e) => toggleFavorite(t.id, e)}
+                                onClick={() => setSelectedTemplate(t)}
+                              />
+                            ))
+                          ) : (
+                            <div className="text-center py-12 text-slate-400 text-sm">
+                              {activeTab === 'favorieten' ? 'Nog geen favorieten gemarkeerd.' : 'Geen templates gevonden.'}
+                            </div>
+                          )}
                         </div>
                       </ScrollArea>
                     </TabsContent>
@@ -134,6 +155,8 @@ const Index = () => {
                           key={t.id} 
                           template={t} 
                           isSelected={selectedTemplate.id === t.id}
+                          isFavorite={favorites.includes(t.id)}
+                          onToggleFavorite={(e) => toggleFavorite(t.id, e)}
                           onClick={() => setSelectedTemplate(t)}
                         />
                       ))
@@ -148,12 +171,10 @@ const Index = () => {
             </section>
           </div>
 
-          {/* Right Column: Editor */}
           <div className="lg:col-span-8">
             <div className="sticky top-24">
               <TemplateEditor template={selectedTemplate} />
               
-              {/* Extra Context / Help */}
               <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-white border border-slate-200 p-5 rounded-2xl shadow-sm">
                   <h4 className="text-slate-800 font-bold text-sm mb-2 flex items-center gap-2">
@@ -180,16 +201,24 @@ const Index = () => {
   );
 };
 
-const TemplateButton = ({ template, isSelected, onClick }: { template: any, isSelected: boolean, onClick: () => void }) => (
+const TemplateButton = ({ template, isSelected, isFavorite, onToggleFavorite, onClick }: { template: any, isSelected: boolean, isFavorite: boolean, onToggleFavorite: (e: any) => void, onClick: () => void }) => (
   <button
     onClick={onClick}
-    className={`w-full text-left p-4 rounded-xl transition-all border ${
+    className={`w-full text-left p-4 rounded-xl transition-all border group relative ${
       isSelected
         ? 'bg-blue-50 border-blue-200 text-blue-700 shadow-sm'
         : 'bg-transparent border-transparent hover:bg-slate-50 text-slate-600'
     }`}
   >
-    <div className="font-bold text-sm">{template.title}</div>
+    <div className="flex justify-between items-start gap-2">
+      <div className="font-bold text-sm">{template.title}</div>
+      <button 
+        onClick={onToggleFavorite}
+        className={`transition-colors ${isFavorite ? 'text-yellow-500' : 'text-slate-300 hover:text-yellow-500 opacity-0 group-hover:opacity-100'}`}
+      >
+        <Star size={14} fill={isFavorite ? "currentColor" : "none"} />
+      </button>
+    </div>
     <div className="text-xs opacity-70 line-clamp-1 mt-0.5">{template.description}</div>
   </button>
 );
