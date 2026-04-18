@@ -34,36 +34,22 @@ export const templates: Template[] = [
     category: 'it',
     title: 'Bug Gevonden',
     description: 'Concreet melden wat er misgaat.',
-    content: 'Ik zie een issue met [feature / endpoint].\n\n[Wat er misgaat, concreet].\n\nIk ga dit verder debuggen.',
-    example: {
-      'feature / endpoint': 'de login-pagina op mobiel',
-      'Wat er misgaat, concreet': 'De "Inloggen" knop verschuift naar links zodra het toetsenbord omhoog komt, waardoor hij onklikbaar wordt.'
-    }
+    content: 'Ik zie een issue met [feature / endpoint].\n\n[Wat er misgaat, concreet].\n\nIk ga dit verder debuggen.'
   },
   {
     id: 'mgr-status',
     category: 'manager',
     title: 'Status Update',
     description: 'Verwachtingen managen.',
-    content: 'Kleine update: ik ben bezig met [taak].\n\nIk zit nu op [waar je bent].\n\nPlanning is om dit vandaag / morgen af te ronden.',
-    example: {
-      'taak': 'het refactoren van de database-queries',
-      'waar je bent': '60%, de meeste trage queries zijn nu geoptimaliseerd'
-    }
+    content: 'Kleine update: ik ben bezig met [taak].\n\nIk zit nu op [waar je bent].\n\nPlanning is om dit vandaag / morgen af te ronden.'
   },
   {
     id: 'gen-update',
     category: 'algemeen',
     title: 'Korte Update',
     description: 'Snel laten weten wat de status is.',
-    content: 'Korte update: [wat er speelt].\n\nDit komt waarschijnlijk door [oorzaak / context].\n\nIk ga nu [actie] en kom later met een update.',
-    example: {
-      'wat er speelt': 'de API-koppeling met Stripe ligt eruit',
-      'oorzaak / context': 'een verlopen certificaat aan hun kant',
-      'actie': 'contact opnemen met hun support'
-    }
+    content: 'Korte update: [wat er speelt].\n\nDit komt waarschijnlijk door [oorzaak / context].\n\nIk ga nu [actie] en kom later with een update.'
   },
-  // ... rest van de templates (zonder voorbeelden voor nu om code kort te houden)
   { id: 'gen-probleem', category: 'algemeen', title: 'Probleem Melden', description: 'Iets aankaarten en hulp vragen.', content: 'Ik zie dat [probleem].\n\nDit gebeurt sinds [moment / verandering].\n\nKun jij even meekijken?' },
   { id: 'gen-actie', category: 'algemeen', title: 'Zelf actie nemen', description: 'Laten weten dat je het oppakt.', content: 'Ik zie dat [probleem].\n\nIk ga dit verder uitzoeken en laat het weten zodra ik meer weet.' },
   { id: 'gen-afronden', category: 'algemeen', title: 'Iets afronden', description: 'Bevestigen dat het klaar is.', content: 'Dit is opgelost.\n\nOorzaak was [kort uitleg].\n\nLaat me weten als jullie nog iets geks zien.' },

@@ -5,7 +5,6 @@ export interface Template {
   content: string;
   category: 'algemeen' | 'it' | 'manager' | 'vastlopen' | 'eigen';
   isCustom?: boolean;
-  example?: Record<string, string>; // Nieuw: voorbeeldwaarden voor de placeholders
 }
 
 export interface Principle {

@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Template } from '../types/templates';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Copy, Check, RefreshCw, Eye, PenLine, MessageSquare, Mail, CheckCircle2, Lightbulb, Target, Users, Zap, AlertTriangle, Sparkles, ThumbsUp, Info } from 'lucide-react';
+import { Copy, Check, RefreshCw, Eye, PenLine, MessageSquare, Mail, CheckCircle2, Lightbulb, Target, Users, Zap, AlertTriangle, ThumbsUp, Info } from 'lucide-react';
 import { toast } from 'sonner';
 
 const VAGUE_WORDS_MAP: Record<string, string> = {
@@ -121,15 +121,6 @@ const TemplateEditor = ({ template }: { template: Template }) => {
     return Object.keys(VAGUE_WORDS_MAP).filter(word => allText.includes(word));
   }, [values]);
 
-  const loadExample = () => {
-    if (template.example) {
-      setValues(template.example);
-      toast.info("Voorbeeld geladen!");
-    } else {
-      toast.error("Geen voorbeeld beschikbaar.");
-    }
-  };
-
   const finalContent = useMemo(() => {
     let text = template.content;
     Object.entries(values).forEach(([key, value]) => {
@@ -228,14 +219,6 @@ const TemplateEditor = ({ template }: { template: Template }) => {
           </div>
           
           <div className="flex flex-wrap gap-3">
-            <Button 
-              variant="outline" 
-              size="sm" 
-              onClick={loadExample}
-              className="h-9 px-4 gap-2 rounded-xl border-blue-200 text-blue-600 hover:bg-blue-50"
-            >
-              <Sparkles size={14} /> Bekijk Voorbeeld
-            </Button>
             <div className="bg-slate-100 p-1 rounded-xl flex gap-1">
               <Button variant={format === 'chat' ? 'white' : 'ghost'} size="sm" onClick={() => setFormat('chat')} className={`h-9 px-3 gap-2 rounded-lg ${format === 'chat' ? 'shadow-sm' : 'text-slate-500'}`}>
                 <MessageSquare size={14} /> Chat
