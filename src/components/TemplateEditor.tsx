@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Template } from '../types/templates';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Copy, Check, RefreshCw, Eye, PenLine, MessageSquare, Mail, CheckCircle2, Lightbulb, Target, Users, Zap, AlertTriangle, ThumbsUp, Info } from 'lucide-react';
+import { Copy, Check, RefreshCw, Eye, PenLine, MessageSquare, Mail, CheckCircle2, Lightbulb, Target, Users, Zap, AlertTriangle, ThumbsUp, Info, Share2, Download, Printer } from 'lucide-react';
 import { toast } from 'sonner';
 
 const VAGUE_WORDS_MAP: Record<string, string> = {
@@ -153,13 +153,17 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
     return text;
   }, [template.content, values, format, tone, template.title, settings]);
 
-  const handleCopy = () => {
-    let copyText = finalContent;
+  const getExportText = (content: string) => {
+    let text = content;
+    text = text.replace(/^Onderwerp: .*?\n\n/, '');
     placeholders.forEach(p => {
-      copyText = copyText.split(`[${p}]`).join("");
+      text = text.split(`[${p}]`).join('');
     });
-    
-    const cleanText = copyText.trim();
+    return text.trim();
+  };
+
+  const handleCopy = () => {
+    const cleanText = getExportText(finalContent);
     navigator.clipboard.writeText(cleanText);
     setCopied(true);
     
@@ -174,6 +178,56 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
     
     toast.success("Tekst gekopieerd!");
     setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleEmail = () => {
+    const cleanText = getExportText(finalContent);
+    const subject = encodeURIComponent(template.title);
+    const body = encodeURIComponent(cleanText);
+    window.open(`mailto:?subject=${subject}&body=${body}`);
+    toast.success("Email client geopend!");
+  };
+
+  const handleDownload = () => {
+    const cleanText = getExportText(finalContent);
+    const blob = new Blob([cleanText], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${template.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success("Bestand gedownload!");
+  };
+
+  const handlePrint = () => {
+    const cleanText = getExportText(finalContent);
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      printWindow.document.write(`
+        <html>
+          <head>
+            <title></title>
+            <style>
+              @page { margin: 12mm; }
+              body { font-family: Arial, sans-serif; margin: 20px; line-height: 1.6; color: #111827; }
+              h1 { color: #1f2937; border-bottom: 2px solid #e5e7eb; padding-bottom: 10px; margin-bottom: 1rem; }
+              pre { white-space: pre-wrap; font-size: 16px; }
+              * { box-sizing: border-box; }
+            </style>
+          </head>
+          <body>
+            <h1>${template.title}</h1>
+            <pre>${cleanText}</pre>
+          </body>
+        </html>
+      `);
+      printWindow.document.close();
+      printWindow.print();
+    }
+    toast.success("Afdrukvenster geopend!");
   };
 
   const strengthScore = useMemo(() => {
@@ -353,10 +407,24 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
               <div className="h-4 w-[1px] bg-slate-700" />
               <span className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">{finalContent.length} tekens</span>
             </div>
-            <Button onClick={handleCopy} className="gap-2 bg-blue-600 hover:bg-blue-700 text-white border-none h-10 px-6 rounded-xl shadow-lg shadow-blue-900/20">
-              {copied ? <Check size={18} /> : <Copy size={18} />}
-              {copied ? 'Gekopieerd!' : 'Kopieer tekst'}
-            </Button>
+            <div className="flex gap-3">
+              <Button onClick={handleCopy} className="gap-2 bg-blue-600 hover:bg-blue-700 text-white border-none h-10 px-6 rounded-xl shadow-lg shadow-blue-900/20">
+                {copied ? <Check size={18} /> : <Copy size={18} />}
+                {copied ? 'Gekopieerd!' : 'Kopieer tekst'}
+              </Button>
+              <Button onClick={handleEmail} variant="outline" size="sm" className="gap-2 h-10 px-4 rounded-xl">
+                <Mail size={16} />
+                Email
+              </Button>
+              <Button onClick={handleDownload} variant="outline" size="sm" className="gap-2 h-10 px-4 rounded-xl">
+                <Download size={16} />
+                Download
+              </Button>
+              <Button onClick={handlePrint} variant="outline" size="sm" className="gap-2 h-10 px-4 rounded-xl">
+                <Printer size={16} />
+                Print
+              </Button>
+            </div>
           </div>
           <div className="p-10">
             <pre className="text-xl leading-relaxed font-medium text-slate-200 whitespace-pre-wrap font-sans">{finalContent}</pre>
