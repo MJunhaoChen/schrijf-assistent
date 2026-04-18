@@ -159,9 +159,15 @@ const TemplateEditor = ({ template }: { template: Template }) => {
         <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl blur opacity-20 group-hover:opacity-30 transition duration-1000"></div>
         <div className="relative bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-slate-800">
           <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/50 backdrop-blur-sm">
-            <div className="flex items-center gap-2 text-slate-400">
-              <Eye size={16} />
-              <span className="text-xs font-bold uppercase tracking-widest">Preview</span>
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2 text-slate-400">
+                <Eye size={16} />
+                <span className="text-xs font-bold uppercase tracking-widest">Preview ({format})</span>
+              </div>
+              <div className="h-4 w-[1px] bg-slate-700" />
+              <span className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">
+                {finalContent.length} tekens
+              </span>
             </div>
             <Button 
               onClick={handleCopy} 
@@ -182,9 +188,6 @@ const TemplateEditor = ({ template }: { template: Template }) => {
               <CheckItem label="Doel helder?" />
               <CheckItem label="Concreet?" />
               <CheckItem label="Actief?" />
-            </div>
-            <div className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">
-              {finalContent.length} tekens
             </div>
           </div>
         </div>
