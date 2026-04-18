@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Template } from '../types/templates';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Copy, Check, RefreshCw, Eye, PenLine, CheckCircle2, MessageSquare, Mail, Zap, Info } from 'lucide-react';
+import { Copy, Check, RefreshCw, Eye, PenLine, CheckCircle2, MessageSquare, Mail, Zap, Info, Clock, AlignLeft } from 'lucide-react';
 import { toast } from 'sonner';
 
 const TemplateEditor = ({ template }: { template: Template }) => {
@@ -33,7 +33,6 @@ const TemplateEditor = ({ template }: { template: Template }) => {
       text = text.split(`[${key}]`).join(value.trim() || `[${key}]`);
     });
 
-    // Pas toon aan (simpele vervanging voor demo, in realiteit complexer)
     if (tone === 'formal') {
       text = text.replace(/je/g, 'u').replace(/jou/g, 'uw').replace(/Hoi/g, 'Beste');
     }
@@ -48,9 +47,14 @@ const TemplateEditor = ({ template }: { template: Template }) => {
     return text;
   }, [template.content, values, format, tone, template.title]);
 
-  // Passief-check logica
+  // Statistieken
+  const wordCount = finalContent.trim().split(/\s+/).length;
+  const readingTime = Math.ceil(wordCount / 200); // Gemiddeld 200 wpm
+
+  // Feedback logica
   const passiveWords = ['wordt', 'worden', 'zullen', 'zouden', 'kunnen', 'geprobeerd'];
   const hasPassiveVoice = passiveWords.some(word => finalContent.toLowerCase().includes(word));
+  const isTooLongForChat = format === 'chat' && wordCount > 60;
 
   const handleCopy = () => {
     let copyText = finalContent;
@@ -58,15 +62,20 @@ const TemplateEditor = ({ template }: { template: Template }) => {
       copyText = copyText.split(`[${p}]`).join("");
     });
     
-    navigator.clipboard.writeText(copyText.trim());
+    const cleanText = copyText.trim();
+    navigator.clipboard.writeText(cleanText);
     setCopied(true);
     
-    // Sla op in geschiedenis
     const history = JSON.parse(localStorage.getItem('schrijf-assistent-history') || '[]');
-    const newEntry = { id: Date.now(), text: copyText.trim().substring(0, 50) + '...', date: new Date().toLocaleTimeString() };
+    const newEntry = { 
+      id: Date.now(), 
+      text: cleanText.substring(0, 60) + (cleanText.length > 60 ? '...' : ''), 
+      fullText: cleanText,
+      date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) 
+    };
     localStorage.setItem('schrijf-assistent-history', JSON.stringify([newEntry, ...history].slice(0, 5)));
     
-    toast.success("Gekopieerd naar klembord!");
+    toast.success("Tekst gekopieerd!");
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -80,7 +89,6 @@ const TemplateEditor = ({ template }: { template: Template }) => {
           </div>
           
           <div className="flex flex-wrap gap-3">
-            {/* Format Switcher */}
             <div className="bg-slate-100 p-1 rounded-xl flex gap-1">
               <Button 
                 variant={format === 'chat' ? 'white' : 'ghost'} 
@@ -100,7 +108,6 @@ const TemplateEditor = ({ template }: { template: Template }) => {
               </Button>
             </div>
 
-            {/* Tone Switcher */}
             <div className="bg-slate-100 p-1 rounded-xl flex gap-1">
               <Button 
                 variant={tone === 'informal' ? 'white' : 'ghost'} 
@@ -166,12 +173,10 @@ const TemplateEditor = ({ template }: { template: Template }) => {
                 <Eye size={16} />
                 <span className="text-xs font-bold uppercase tracking-widest">Preview</span>
               </div>
-              {hasPassiveVoice && (
-                <div className="flex items-center gap-1.5 px-2 py-1 bg-amber-500/10 text-amber-500 rounded-md border border-amber-500/20 animate-pulse">
-                  <Zap size={12} />
-                  <span className="text-[10px] font-bold uppercase">Passief gedetecteerd</span>
-                </div>
-              )}
+              <div className="flex gap-3">
+                <Metric icon={AlignLeft} value={`${wordCount} woorden`} />
+                <Metric icon={Clock} value={`${readingTime} sec leestijd`} />
+              </div>
             </div>
             <Button 
               onClick={handleCopy} 
@@ -200,21 +205,40 @@ const TemplateEditor = ({ template }: { template: Template }) => {
         </div>
       </div>
 
-      {hasPassiveVoice && (
-        <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl flex gap-3 items-start">
-          <Info size={18} className="text-amber-600 mt-0.5 shrink-0" />
-          <div>
-            <p className="text-sm font-bold text-amber-900">Schrijf actiever</p>
-            <p className="text-xs text-amber-700 leading-relaxed">
-              Je gebruikt woorden als "wordt" of "zullen". Probeer deze te vervangen door directe acties. 
-              In plaats van <span className="italic">"Er wordt gekeken naar..."</span>, schrijf <span className="font-bold">"Ik kijk naar..."</span>.
-            </p>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {hasPassiveVoice && (
+          <div className="bg-amber-50 border border-amber-100 p-4 rounded-xl flex gap-3 items-start">
+            <Zap size={18} className="text-amber-600 mt-0.5 shrink-0" />
+            <div>
+              <p className="text-sm font-bold text-amber-900">Schrijf actiever</p>
+              <p className="text-xs text-amber-700 leading-relaxed">
+                Je gebruikt passieve woorden. Vervang <span className="italic">"Er wordt gekeken naar..."</span> door <span className="font-bold">"Ik kijk naar..."</span>.
+              </p>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+        {isTooLongForChat && (
+          <div className="bg-blue-50 border border-blue-100 p-4 rounded-xl flex gap-3 items-start">
+            <Info size={18} className="text-blue-600 mt-0.5 shrink-0" />
+            <div>
+              <p className="text-sm font-bold text-blue-900">Iets te lang voor chat?</p>
+              <p className="text-xs text-blue-700 leading-relaxed">
+                Dit bericht is {wordCount} woorden. Voor een chatbericht is onder de 60 woorden vaak krachtiger.
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };
+
+const Metric = ({ icon: Icon, value }: { icon: any, value: string }) => (
+  <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase tracking-wider bg-slate-800/50 px-2 py-1 rounded-md">
+    <Icon size={12} />
+    {value}
+  </div>
+);
 
 const CheckItem = ({ label }: { label: string }) => (
   <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">

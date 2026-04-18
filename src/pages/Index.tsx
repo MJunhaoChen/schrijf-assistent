@@ -6,8 +6,10 @@ import CreateTemplateModal from '../components/CreateTemplateModal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
-import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X, Star, UserCircle, History, Clock, Zap } from 'lucide-react';
+import { Button } from "@/components/ui/button";
+import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X, Star, UserCircle, History, Clock, Zap, Trash2 } from 'lucide-react';
 import { Template } from '../types/templates';
+import { toast } from 'sonner';
 
 const Index = () => {
   const [customTemplates, setCustomTemplates] = useState<Template[]>(() => {
@@ -34,18 +36,15 @@ const Index = () => {
     localStorage.setItem('schrijf-assistent-custom', JSON.stringify(customTemplates));
   }, [customTemplates]);
 
+  const loadHistory = () => {
+    const saved = localStorage.getItem('schrijf-assistent-history');
+    if (saved) setHistory(JSON.parse(saved));
+  };
+
   useEffect(() => {
-    const loadHistory = () => {
-      const saved = localStorage.getItem('schrijf-assistent-history');
-      if (saved) setHistory(JSON.parse(saved));
-    };
     loadHistory();
-    window.addEventListener('storage', loadHistory);
-    const interval = setInterval(loadHistory, 2000); // Simpele poll voor demo
-    return () => {
-      window.removeEventListener('storage', loadHistory);
-      clearInterval(interval);
-    };
+    const interval = setInterval(loadHistory, 2000);
+    return () => clearInterval(interval);
   }, []);
 
   const handleSaveCustom = (newTemplate: Template) => {
@@ -59,6 +58,17 @@ const Index = () => {
     setFavorites(prev => 
       prev.includes(id) ? prev.filter(fav => fav !== id) : [...prev, id]
     );
+  };
+
+  const clearHistory = () => {
+    localStorage.removeItem('schrijf-assistent-history');
+    setHistory([]);
+    toast.success("Geschiedenis gewist");
+  };
+
+  const reuseHistoryItem = (item: any) => {
+    navigator.clipboard.writeText(item.fullText);
+    toast.success("Tekst opnieuw gekopieerd!");
   };
 
   const categories = [
@@ -210,18 +220,29 @@ const Index = () => {
               )}
             </section>
 
-            {/* History Section */}
             {history.length > 0 && (
               <section className="bg-slate-900 rounded-2xl p-5 text-white shadow-xl">
-                <h2 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4 flex items-center gap-2">
-                  <History size={14} /> Laatst Gekopieerd
-                </h2>
+                <div className="flex justify-between items-center mb-4">
+                  <h2 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                    <History size={14} /> Geschiedenis
+                  </h2>
+                  <button onClick={clearHistory} className="text-slate-500 hover:text-red-400 transition-colors">
+                    <Trash2 size={12} />
+                  </button>
+                </div>
                 <div className="space-y-3">
                   {history.map((item) => (
-                    <div key={item.id} className="p-3 bg-slate-800/50 rounded-xl border border-slate-700/50 hover:bg-slate-800 transition-colors cursor-default">
-                      <p className="text-xs text-slate-300 line-clamp-2 italic mb-2">"{item.text}"</p>
-                      <div className="flex items-center gap-1.5 text-[9px] text-slate-500 font-bold uppercase">
-                        <Clock size={10} /> {item.date}
+                    <div 
+                      key={item.id} 
+                      onClick={() => reuseHistoryItem(item)}
+                      className="p-3 bg-slate-800/50 rounded-xl border border-slate-700/50 hover:bg-slate-800 transition-all cursor-pointer group"
+                    >
+                      <p className="text-xs text-slate-300 line-clamp-2 italic mb-2 group-hover:text-white">"{item.text}"</p>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-1.5 text-[9px] text-slate-500 font-bold uppercase">
+                          <Clock size={10} /> {item.date}
+                        </div>
+                        <span className="text-[8px] font-bold text-blue-500 opacity-0 group-hover:opacity-100 uppercase tracking-tighter">Klik om te kopiëren</span>
                       </div>
                     </div>
                   ))}
