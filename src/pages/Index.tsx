@@ -3,6 +3,7 @@ import { principles, templates as initialTemplates } from '../data/content';
 import PrincipleCard from '../components/PrincipleCard';
 import TemplateEditor from '../components/TemplateEditor';
 import CreateTemplateModal from '../components/CreateTemplateModal';
+import SettingsModal from '../components/SettingsModal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
@@ -37,6 +38,11 @@ const Index = () => {
     return saved ? JSON.parse(saved) : [];
   });
   const [history, setHistory] = useState<any[]>([]);
+
+  // Settings
+  const [userName, setUserName] = useState(() => {
+    return localStorage.getItem('schrijf-assistent-name') || '';
+  });
 
   // Dialog states
   const [deleteId, setDeleteId] = useState<string | null>(null);
@@ -79,6 +85,11 @@ const Index = () => {
     
     setDeleteId(null);
     toast.success("Template verwijderd");
+  };
+
+  const handleSetUserName = (name: string) => {
+    setUserName(name);
+    localStorage.setItem('schrijf-assistent-name', name);
   };
 
   const confirmReset = () => {
@@ -143,6 +154,7 @@ const Index = () => {
             </div>
             <h1 className="text-xl font-bold tracking-tight">SchrijfAssistent</h1>
           </div>
+          <SettingsModal userName={userName} setUserName={handleSetUserName} />
         </div>
       </header>
 
@@ -301,7 +313,7 @@ const Index = () => {
 
           <div className="lg:col-span-8">
             <div className="sticky top-24">
-              <TemplateEditor template={selectedTemplate} />
+              <TemplateEditor template={selectedTemplate} userName={userName} />
               
               <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">

@@ -41,7 +41,7 @@ export const templates: Template[] = [
     category: 'manager',
     title: 'Status Update',
     description: 'Verwachtingen managen.',
-    content: 'Kleine update: ik ben bezig met [taak].\n\nIk zit nu op [waar je bent].\n\nPlanning is om dit vandaag / morgen af te ronden.'
+    content: 'Hoi {{name}},\n\nKleine update: ik ben bezig met [taak].\n\nIk zit nu op [waar je bent].\n\nPlanning is om dit vandaag / morgen af te ronden.'
   },
   {
     id: 'gen-update',

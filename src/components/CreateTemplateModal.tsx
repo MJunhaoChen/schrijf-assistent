@@ -82,7 +82,7 @@ const CreateTemplateModal = ({ onSave }: CreateTemplateModalProps) => {
           </div>
         </div>
         <DialogFooter>
-          <Button onClick={handleSave} className="bg-blue-600 hover:bg-blue-700 gap-2">
+          <Button onClick={handleSave} className="bg-blue-600 hover:bg-blue-700 gap-2 rounded-xl">
             <Save size={16} /> Opslaan
           </Button>
         </DialogFooter>

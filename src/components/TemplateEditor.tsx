@@ -19,7 +19,7 @@ const VAGUE_WORDS_MAP: Record<string, string> = {
   'ergens': 'een specifieke locatie/bestand'
 };
 
-const TemplateEditor = ({ template }: { template: Template }) => {
+const TemplateEditor = ({ template, userName }: { template: Template; userName: string }) => {
   const [values, setValues] = useState<Record<string, string>>({});
   const [goal, setGoal] = useState('');
   const [audience, setAudience] = useState('');
@@ -127,6 +127,9 @@ const TemplateEditor = ({ template }: { template: Template }) => {
       text = text.split(`[${key}]`).join(value.trim() || `[${key}]`);
     });
 
+    // Replace {{name}} with userName
+    text = text.replace(/\{\{name\}\}/g, userName || '[naam]');
+
     if (tone === 'formal') {
       text = text.replace(/\bje\b/g, 'u').replace(/\bjouw\b/g, 'uw').replace(/Hoi/g, 'Beste');
     }
@@ -134,12 +137,12 @@ const TemplateEditor = ({ template }: { template: Template }) => {
     if (format === 'email') {
       const subject = `Onderwerp: ${template.title}\n\n`;
       const greeting = tone === 'formal' ? "Geachte heer/mevrouw,\n\n" : `Hoi ${values['naam'] || '[naam]'},\n\n`;
-      const closing = tone === 'formal' ? "\n\nMet vriendelijke groet,\n[Jouw Naam]" : "\n\nGroetjes,\n[Jouw Naam]";
+      const closing = tone === 'formal' ? "\n\nMet vriendelijke groet,\n" + (userName || '[Jouw Naam]') : "\n\nGroetjes,\n" + (userName || '[Jouw Naam]');
       return subject + greeting + text + closing;
     }
 
     return text;
-  }, [template.content, values, format, tone, template.title]);
+  }, [template.content, values, format, tone, template.title, userName]);
 
   const handleCopy = () => {
     let copyText = finalContent;
