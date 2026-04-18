@@ -42,13 +42,14 @@ const Index = () => {
   // Settings
   const [settings, setSettings] = useState<Record<string, string>>(() => {
     const saved = localStorage.getItem('schrijf-assistent-settings');
-    return saved
-      ? JSON.parse(saved)
-      : {
-          name: '',
-          defaultGreeting: '',
-          defaultClosing: '',
-        };
+    const parsed = saved ? JSON.parse(saved) : {};
+    return {
+      name: '',
+      defaultGreeting: '',
+      defaultClosing: '',
+      theme: 'system',
+      ...parsed,
+    };
   });
 
   // Dialog states
@@ -137,26 +138,30 @@ const Index = () => {
     { id: 'eigen', label: 'Eigen', icon: UserCircle },
   ];
 
+  const trimmedQuery = searchQuery.trim();
+
   const filteredTemplates = useMemo(() => {
-    const query = searchQuery.toLowerCase();
+    const query = trimmedQuery.toLowerCase();
+    if (!query) return allTemplates;
     return allTemplates.filter(t => 
       t.title.toLowerCase().includes(query) || 
       t.description.toLowerCase().includes(query) ||
-      t.content.toLowerCase().includes(query)
+      t.content.toLowerCase().includes(query) ||
+      t.category.toLowerCase().includes(query)
     );
-  }, [searchQuery, allTemplates]);
+  }, [trimmedQuery, allTemplates]);
 
   const templatesByTab = useMemo(() => {
-    if (searchQuery) return filteredTemplates;
+    if (trimmedQuery) return filteredTemplates;
     if (activeTab === 'favorieten') {
       return allTemplates.filter(t => favorites.includes(t.id));
     }
     return filteredTemplates.filter(t => t.category === activeTab);
-  }, [filteredTemplates, activeTab, searchQuery, favorites, allTemplates]);
+  }, [filteredTemplates, activeTab, trimmedQuery, favorites, allTemplates]);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans">
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div className="min-h-screen bg-background text-foreground font-sans dark:bg-slate-950 dark:text-slate-100">
+      <header className="bg-card border-b border-slate-200/80 sticky top-0 z-20 dark:bg-slate-950 dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="bg-blue-600 p-2 rounded-lg text-white shadow-blue-200 shadow-lg">
@@ -186,7 +191,7 @@ const Index = () => {
               </div>
             </section>
 
-            <section className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <section className="bg-card rounded-2xl border border-slate-200/80 p-5 shadow-sm dark:bg-slate-900 dark:border-slate-800">
               <h2 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4 px-1 flex items-center gap-2">
                 <span className="w-4 h-[1px] bg-slate-300" /> Kies een Template
               </h2>
@@ -194,8 +199,8 @@ const Index = () => {
               <div className="relative mb-4">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
                 <Input 
-                  placeholder="Zoek een template..." 
-                  className="pl-10 bg-slate-50 border-slate-200 focus-visible:ring-blue-500 h-11 rounded-xl"
+                  placeholder="Zoek een template op titel, beschrijving of voorbeeldtekst..." 
+                  className="pl-10 bg-slate-50 border-slate-200 focus-visible:ring-blue-500 h-11 rounded-xl dark:bg-slate-800 dark:border-slate-700 dark:text-slate-100"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -205,6 +210,11 @@ const Index = () => {
                   </button>
                 )}
               </div>
+              {searchQuery.trim() && (
+                <div className="mb-4 text-[10px] uppercase tracking-[0.25em] text-slate-500">
+                  {templatesByTab.length} resultaat{templatesByTab.length === 1 ? '' : 'en'} gevonden
+                </div>
+              )}
 
               <div className="mb-6 space-y-2">
                 <CreateTemplateModal onSave={handleSaveCustom} />
@@ -227,7 +237,7 @@ const Index = () => {
                       <TabsTrigger 
                         key={cat.id} 
                         value={cat.id}
-                        className="text-[10px] uppercase font-bold py-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-lg"
+                        className="text-[10px] uppercase font-bold py-2.5 data-[state=active]:bg-white data-[state=active]:shadow-sm rounded-lg dark:data-[state=active]:bg-slate-700"
                       >
                         <cat.icon size={12} className="mr-1.5" />
                         {cat.label}
@@ -294,9 +304,9 @@ const Index = () => {
             </section>
 
             {history.length > 0 && (
-              <section className="bg-slate-900 rounded-2xl p-5 text-white shadow-xl">
+              <section className="bg-slate-50 dark:bg-slate-900 rounded-2xl p-5 text-slate-900 dark:text-white shadow-xl border border-slate-200 dark:border-slate-800">
                 <div className="flex justify-between items-center mb-4">
-                  <h2 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                  <h2 className="text-[10px] font-bold text-slate-500 dark:text-slate-500 uppercase tracking-widest flex items-center gap-2">
                     <History size={14} /> Geschiedenis
                   </h2>
                   <button onClick={clearHistory} className="text-slate-500 hover:text-red-400 transition-colors">
@@ -308,9 +318,9 @@ const Index = () => {
                     <div 
                       key={item.id} 
                       onClick={() => reuseHistoryItem(item)}
-                      className="p-3 bg-slate-800/50 rounded-xl border border-slate-700/50 hover:bg-slate-800 transition-all cursor-pointer group"
+                      className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer group"
                     >
-                      <p className="text-xs text-slate-300 line-clamp-2 italic mb-2 group-hover:text-white">"{item.text}"</p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 italic mb-2 group-hover:text-slate-900 dark:group-hover:text-white">"{item.text}"</p>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5 text-[9px] text-slate-500 font-bold uppercase">
                           <Clock size={10} /> {item.date}
@@ -332,19 +342,19 @@ const Index = () => {
               />
               
               <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
-                  <h4 className="text-slate-800 font-bold text-sm mb-3 flex items-center gap-2">
+                <div className="bg-card border border-slate-200/80 p-6 rounded-2xl shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                  <h4 className="text-slate-800 font-bold text-sm mb-3 flex items-center gap-2 dark:text-slate-100">
                     <Layout size={18} className="text-blue-500" /> Waarom dit werkt?
                   </h4>
-                  <p className="text-slate-500 text-xs leading-relaxed">
+                  <p className="text-slate-500 text-xs leading-relaxed dark:text-slate-400">
                     Door een vaste structuur te gebruiken, hoeft de lezer niet te zoeken naar de kern. Je bespaart hen tijd en voorkomt misverstanden.
                   </p>
                 </div>
-                <div className="bg-white border border-slate-200 p-6 rounded-2xl shadow-sm">
-                  <h4 className="text-slate-800 font-bold text-sm mb-3 flex items-center gap-2">
+                <div className="bg-card border border-slate-200/80 p-6 rounded-2xl shadow-sm dark:bg-slate-900 dark:border-slate-800">
+                  <h4 className="text-slate-800 font-bold text-sm mb-3 flex items-center gap-2 dark:text-slate-100">
                     <Zap size={18} className="text-amber-500" /> Pro-tip: Actief schrijven
                   </h4>
-                  <p className="text-slate-500 text-xs leading-relaxed">
+                  <p className="text-slate-500 text-xs leading-relaxed dark:text-slate-400">
                     Vermijd hulpwerkwoorden. In plaats van "Ik zou willen vragen of...", schrijf "Kun je...". Dat is krachtiger en bespaart woorden.
                   </p>
                 </div>
@@ -404,8 +414,8 @@ const TemplateButton = ({ template, isSelected, isFavorite, onToggleFavorite, on
     onClick={onClick}
     className={`w-full text-left p-4 rounded-xl transition-all border group relative ${
       isSelected
-        ? 'bg-blue-50 border-blue-200 text-blue-700 shadow-sm'
-        : 'bg-transparent border-transparent hover:bg-slate-50 text-slate-600'
+        ? 'bg-blue-50 border-blue-200 text-blue-700 shadow-sm dark:bg-blue-950 dark:border-blue-800 dark:text-blue-300'
+        : 'bg-transparent border-transparent hover:bg-slate-50 dark:hover:bg-slate-900 text-slate-600 dark:text-slate-300'
     }`}
   >
     <div className="flex justify-between items-start gap-2">

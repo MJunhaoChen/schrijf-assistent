@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Template } from '../types/templates';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -153,16 +153,16 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
     return text;
   }, [template.content, values, format, tone, template.title, settings]);
 
-  const getExportText = (content: string) => {
+  const getExportText = useCallback((content: string) => {
     let text = content;
     text = text.replace(/^Onderwerp: .*?\n\n/, '');
     placeholders.forEach(p => {
       text = text.split(`[${p}]`).join('');
     });
     return text.trim();
-  };
+  }, [placeholders]);
 
-  const handleCopy = () => {
+  const handleCopy = useCallback(() => {
     const cleanText = getExportText(finalContent);
     navigator.clipboard.writeText(cleanText);
     setCopied(true);
@@ -178,7 +178,19 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
     
     toast.success("Tekst gekopieerd!");
     setTimeout(() => setCopied(false), 2000);
-  };
+  }, [finalContent, getExportText]);
+
+  useEffect(() => {
+    const handleShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        event.preventDefault();
+        handleCopy();
+      }
+    };
+
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, [handleCopy]);
 
   const handleEmail = () => {
     const cleanText = getExportText(finalContent);
@@ -243,15 +255,15 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
 
   return (
     <div className="space-y-6">
-      <div className="bg-slate-900 rounded-2xl p-6 text-white shadow-xl border border-slate-800">
+      <div className="bg-slate-50 dark:bg-slate-900 rounded-2xl p-6 text-slate-900 dark:text-white shadow-xl border border-slate-200 dark:border-slate-800">
         <div className="flex items-center gap-2 mb-6">
           <Zap className="text-amber-400" size={20} />
           <h3 className="text-sm font-bold uppercase tracking-widest">De Scherpsteller</h3>
-          <span className="ml-auto text-[10px] font-bold text-slate-500 uppercase">Stap 1: De Kern</span>
+          <span className="ml-auto text-[10px] font-bold text-slate-500 dark:text-slate-500 uppercase">Stap 1: De Kern</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-slate-400 mb-1">
+            <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400 mb-1">
               <Target size={14} />
               <label className="text-[10px] font-bold uppercase">Wat is je doel?</label>
             </div>
@@ -259,11 +271,11 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
               placeholder="Bijv: Goedkeuring krijgen voor..." 
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
-              className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-600 focus-visible:ring-amber-500 h-10 rounded-xl"
+              className="bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-600 focus-visible:ring-amber-500 h-10 rounded-xl"
             />
           </div>
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-slate-400 mb-1">
+            <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400 mb-1">
               <Users size={14} />
               <label className="text-[10px] font-bold uppercase">Wie is de lezer?</label>
             </div>
@@ -271,29 +283,29 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
               placeholder="Bijv: Mijn manager / De developer..." 
               value={audience}
               onChange={(e) => setAudience(e.target.value)}
-              className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-600 focus-visible:ring-amber-500 h-10 rounded-xl"
+              className="bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-slate-600 focus-visible:ring-amber-500 h-10 rounded-xl"
             />
           </div>
         </div>
       </div>
 
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-slate-100 bg-slate-50/50 flex flex-wrap gap-4 justify-between items-center">
+      <div className="bg-card rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden dark:bg-slate-900 dark:border-slate-800">
+        <div className="p-6 border-b border-slate-100 bg-slate-50/50 dark:border-slate-800 dark:bg-slate-950/80 flex flex-wrap gap-4 justify-between items-center">
           <div>
-            <h2 className="text-xl font-bold text-slate-900">{template.title}</h2>
-            <p className="text-sm text-slate-500">{template.description}</p>
+            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">{template.title}</h2>
+            <p className="text-sm text-slate-500 dark:text-slate-400">{template.description}</p>
           </div>
           
           <div className="flex flex-wrap gap-3">
-            <div className="bg-slate-100 p-1 rounded-xl flex gap-1">
-              <Button variant={format === 'chat' ? 'white' : 'ghost'} size="sm" onClick={() => setFormat('chat')} className={`h-9 px-3 gap-2 rounded-lg ${format === 'chat' ? 'shadow-sm' : 'text-slate-500'}`}>
+            <div className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex gap-1">
+              <Button variant={format === 'chat' ? 'white' : 'ghost'} size="sm" onClick={() => setFormat('chat')} className={`h-9 px-3 gap-2 rounded-lg ${format === 'chat' ? 'shadow-sm' : 'text-slate-500 dark:text-slate-300'}`}>
                 <MessageSquare size={14} /> Chat
               </Button>
-              <Button variant={format === 'email' ? 'white' : 'ghost'} size="sm" onClick={() => setFormat('email')} className={`h-9 px-3 gap-2 rounded-lg ${format === 'email' ? 'shadow-sm' : 'text-slate-500'}`}>
+              <Button variant={format === 'email' ? 'white' : 'ghost'} size="sm" onClick={() => setFormat('email')} className={`h-9 px-3 gap-2 rounded-lg ${format === 'email' ? 'shadow-sm' : 'text-slate-500 dark:text-slate-300'}`}>
                 <Mail size={14} /> E-mail
               </Button>
             </div>
-            <div className="bg-slate-100 p-1 rounded-xl flex gap-1">
+            <div className="bg-slate-100 dark:bg-slate-800 p-1 rounded-xl flex gap-1">
               <Button variant={tone === 'informal' ? 'white' : 'ghost'} size="sm" onClick={() => setTone('informal')} className={`h-9 px-3 gap-2 rounded-lg ${tone === 'informal' ? 'shadow-sm' : 'text-slate-500'}`}>
                 <MessageSquare size={14} /> Informeel
               </Button>
@@ -336,7 +348,7 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
                     value={values[placeholder] || ''}
                     onFocus={() => setFocusedField(placeholder)}
                     onChange={(e) => setValues(prev => ({ ...prev, [placeholder]: e.target.value }))}
-                    className={`bg-slate-50 border-slate-200 focus-visible:ring-blue-500 h-11 rounded-xl transition-all ${focusedField === placeholder ? 'border-blue-300 shadow-sm' : ''}`}
+                    className={`bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 focus-visible:ring-blue-500 h-11 rounded-xl transition-all ${focusedField === placeholder ? 'border-blue-300 shadow-sm' : ''}`}
                   />
                 </div>
               ))}
@@ -344,8 +356,8 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
 
             <div className="space-y-4">
               {/* Slimme Coach Sectie */}
-              <div className="bg-blue-50/50 rounded-2xl border border-blue-100 p-5">
-                <div className="flex items-center gap-2 text-blue-700 mb-4">
+              <div className="bg-blue-50/50 rounded-2xl border border-blue-100 p-5 dark:bg-blue-950/40 dark:border-blue-800">
+                <div className="flex items-center gap-2 text-blue-700 mb-4 dark:text-blue-300">
                   <Lightbulb size={16} />
                   <h4 className="text-xs font-bold uppercase tracking-wider">Slimme Coach</h4>
                 </div>
@@ -357,8 +369,8 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
                         key={i} 
                         className={`flex gap-3 p-3 rounded-xl border animate-in slide-in-from-right-2 duration-300 ${
                           f.type === 'success' 
-                            ? 'bg-green-50 border-green-100 text-green-800' 
-                            : 'bg-white border-blue-100 text-slate-600 shadow-sm'
+                            ? 'bg-green-50 border-green-100 text-green-800 dark:bg-green-950 dark:border-green-800 dark:text-green-300' 
+                            : 'bg-white border-blue-100 text-slate-600 shadow-sm dark:bg-slate-800 dark:border-blue-900 dark:text-slate-200'
                         }`}
                       >
                         {f.type === 'success' ? <ThumbsUp size={16} className="shrink-0 mt-0.5" /> : <Info size={16} className="text-blue-400 shrink-0 mt-0.5" />}
@@ -372,15 +384,15 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
               </div>
 
               {foundVagueWords.length > 0 && (
-                <div className="bg-amber-50 rounded-2xl border border-amber-100 p-5 animate-in zoom-in duration-300">
-                  <div className="flex items-center gap-2 text-amber-700 mb-3">
+                <div className="bg-amber-50 rounded-2xl border border-amber-100 p-5 animate-in zoom-in duration-300 dark:bg-amber-950/20 dark:border-amber-800">
+                  <div className="flex items-center gap-2 text-amber-700 mb-3 dark:text-amber-300">
                     <AlertTriangle size={16} />
                     <h4 className="text-xs font-bold uppercase tracking-wider">Vage Woorden Alert</h4>
                   </div>
                   <div className="space-y-3">
                     {foundVagueWords.map(word => (
-                      <div key={word} className="flex items-center justify-between bg-white/50 p-2 rounded-lg border border-amber-100">
-                        <span className="text-[10px] font-bold text-amber-900 uppercase">{word}</span>
+                      <div key={word} className="flex items-center justify-between bg-white/50 dark:bg-white/10 p-2 rounded-lg border border-amber-100 dark:border-amber-800">
+                        <span className="text-[10px] font-bold text-amber-900 uppercase dark:text-amber-200">{word}</span>
                         <div className="flex items-center gap-2">
                           <span className="text-[9px] text-slate-400 uppercase">Liever:</span>
                           <span className="px-2 py-0.5 bg-amber-200 text-amber-900 rounded text-[10px] font-bold">{VAGUE_WORDS_MAP[word]}</span>
@@ -397,21 +409,24 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
 
       <div className="relative group">
         <div className="absolute -inset-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl blur opacity-20 group-hover:opacity-30 transition duration-1000"></div>
-        <div className="relative bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-slate-800">
-          <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900/50 backdrop-blur-sm">
+        <div className="relative bg-slate-50 dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800">
+          <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50 backdrop-blur-sm">
             <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 text-slate-400">
+              <div className="flex items-center gap-2 text-slate-600 dark:text-slate-400">
                 <Eye size={16} />
                 <span className="text-xs font-bold uppercase tracking-widest">Preview ({format})</span>
               </div>
-              <div className="h-4 w-[1px] bg-slate-700" />
-              <span className="text-[10px] font-mono text-slate-500 uppercase tracking-wider">{finalContent.length} tekens</span>
+              <div className="h-4 w-[1px] bg-slate-300 dark:bg-slate-700" />
+              <span className="text-[10px] font-mono text-slate-500 dark:text-slate-500 uppercase tracking-wider">{finalContent.length} tekens</span>
             </div>
             <div className="flex gap-3">
-              <Button onClick={handleCopy} className="gap-2 bg-blue-600 hover:bg-blue-700 text-white border-none h-10 px-6 rounded-xl shadow-lg shadow-blue-900/20">
-                {copied ? <Check size={18} /> : <Copy size={18} />}
-                {copied ? 'Gekopieerd!' : 'Kopieer tekst'}
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button onClick={handleCopy} className="gap-2 bg-blue-600 hover:bg-blue-700 text-white border-none h-10 px-6 rounded-xl shadow-lg shadow-blue-900/20" title="Ctrl+Enter">
+                  {copied ? <Check size={18} /> : <Copy size={18} />}
+                  {copied ? 'Gekopieerd!' : 'Kopieer tekst'}
+                </Button>
+                <span className="text-[10px] text-slate-600 dark:text-slate-400 hidden sm:inline">Ctrl+Enter om te kopiëren</span>
+              </div>
               <Button onClick={handleEmail} variant="outline" size="sm" className="gap-2 h-10 px-4 rounded-xl">
                 <Mail size={16} />
                 Email
@@ -426,10 +441,10 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
               </Button>
             </div>
           </div>
-          <div className="p-10">
-            <pre className="text-xl leading-relaxed font-medium text-slate-200 whitespace-pre-wrap font-sans">{finalContent}</pre>
+          <div className="p-10 bg-card dark:bg-slate-950 rounded-b-2xl">
+            <pre className="text-xl leading-relaxed font-medium text-slate-900 dark:text-slate-200 whitespace-pre-wrap font-sans">{finalContent}</pre>
           </div>
-          <div className="px-8 py-4 bg-slate-800/30 border-t border-slate-800 flex justify-between items-center">
+          <div className="px-8 py-4 bg-slate-100 dark:bg-slate-800/30 border-t border-slate-200 dark:border-slate-800 flex justify-between items-center">
             <div className="flex gap-6">
               <CheckItem label="Doel helder?" tip="Is het voor de lezer direct duidelijk wat je wilt?" />
               <CheckItem label="Concreet?" tip="Heb je vage termen vervangen door feiten?" />
@@ -443,10 +458,10 @@ const TemplateEditor = ({ template, settings }: { template: Template; settings: 
 };
 
 const CheckItem = ({ label, tip }: { label: string, tip: string }) => (
-  <div className="group/item relative flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400 cursor-help">
-    <CheckCircle2 size={12} className="text-slate-600" />
+  <div className="group/item relative flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 cursor-help">
+    <CheckCircle2 size={12} className="text-slate-700 dark:text-slate-600" />
     {label}
-    <div className="absolute bottom-full left-0 mb-2 w-48 p-2 bg-slate-800 text-white text-[9px] rounded-lg opacity-0 group-hover/item:opacity-100 transition-opacity pointer-events-none border border-slate-700 shadow-xl z-30 normal-case font-medium">
+    <div className="absolute bottom-full left-0 mb-2 w-48 p-2 bg-slate-800 dark:bg-slate-800 text-white text-[9px] rounded-lg opacity-0 group-hover/item:opacity-100 transition-opacity pointer-events-none border border-slate-700 dark:border-slate-700 shadow-xl z-30 normal-case font-medium">
       {tip}
     </div>
   </div>
