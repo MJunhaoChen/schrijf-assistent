@@ -7,7 +7,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X, Star, UserCircle, History, Clock, Zap, Trash2, RotateCcw } from 'lucide-react';
+import { 
+  AlertDialog, 
+  AlertDialogAction, 
+  AlertDialogCancel, 
+  AlertDialogContent, 
+  AlertDialogDescription, 
+  AlertDialogFooter, 
+  AlertDialogHeader, 
+  AlertDialogTitle 
+} from "@/components/ui/alert-dialog";
+import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X, Star, UserCircle, History, Clock, Zap, Trash2, RotateCcw, AlertTriangle } from 'lucide-react';
 import { Template } from '../types/templates';
 import { toast } from 'sonner';
 
@@ -27,6 +37,10 @@ const Index = () => {
     return saved ? JSON.parse(saved) : [];
   });
   const [history, setHistory] = useState<any[]>([]);
+
+  // Dialog states
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
 
   useEffect(() => {
     localStorage.setItem('schrijf-assistent-favs', JSON.stringify(favorites));
@@ -53,26 +67,26 @@ const Index = () => {
     setActiveTab('eigen');
   };
 
-  const handleDeleteTemplate = (id: string, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (confirm("Weet je zeker dat je deze template wilt verwijderen?")) {
-      setCustomTemplates(prev => prev.filter(t => t.id !== id));
-      setFavorites(prev => prev.filter(fav => fav !== id));
-      
-      if (selectedTemplate.id === id) {
-        setSelectedTemplate(initialTemplates[0]);
-      }
-      toast.success("Template verwijderd");
+  const confirmDelete = () => {
+    if (!deleteId) return;
+    
+    setCustomTemplates(prev => prev.filter(t => t.id !== deleteId));
+    setFavorites(prev => prev.filter(fav => fav !== deleteId));
+    
+    if (selectedTemplate.id === deleteId) {
+      setSelectedTemplate(initialTemplates[0]);
     }
+    
+    setDeleteId(null);
+    toast.success("Template verwijderd");
   };
 
-  const handleResetCustom = () => {
-    if (confirm("Wil je alle eigen templates verwijderen?")) {
-      setCustomTemplates([]);
-      setFavorites(prev => prev.filter(id => !id.startsWith('custom-')));
-      setSelectedTemplate(initialTemplates[0]);
-      toast.success("Alle eigen templates zijn verwijderd");
-    }
+  const confirmReset = () => {
+    setCustomTemplates([]);
+    setFavorites(prev => prev.filter(id => !id.startsWith('custom-')));
+    setSelectedTemplate(initialTemplates[0]);
+    setIsResetDialogOpen(false);
+    toast.success("Alle eigen templates zijn verwijderd");
   };
 
   const toggleFavorite = (id: string, e: React.MouseEvent) => {
@@ -179,7 +193,7 @@ const Index = () => {
                   <Button 
                     variant="ghost" 
                     size="sm" 
-                    onClick={handleResetCustom}
+                    onClick={() => setIsResetDialogOpen(true)}
                     className="w-full text-slate-400 hover:text-red-500 text-[10px] uppercase font-bold gap-2"
                   >
                     <RotateCcw size={12} /> Reset alle eigen templates
@@ -214,7 +228,10 @@ const Index = () => {
                                 isSelected={selectedTemplate.id === t.id}
                                 isFavorite={favorites.includes(t.id)}
                                 onToggleFavorite={(e) => toggleFavorite(t.id, e)}
-                                onDelete={(e) => handleDeleteTemplate(t.id, e)}
+                                onDelete={(e) => {
+                                  e.stopPropagation();
+                                  setDeleteId(t.id);
+                                }}
                                 onClick={() => setSelectedTemplate(t)}
                               />
                             ))
@@ -240,7 +257,10 @@ const Index = () => {
                           isSelected={selectedTemplate.id === t.id}
                           isFavorite={favorites.includes(t.id)}
                           onToggleFavorite={(e) => toggleFavorite(t.id, e)}
-                          onDelete={(e) => handleDeleteTemplate(t.id, e)}
+                          onDelete={(e) => {
+                            e.stopPropagation();
+                            setDeleteId(t.id);
+                          }}
                           onClick={() => setSelectedTemplate(t)}
                         />
                       ))
@@ -311,6 +331,48 @@ const Index = () => {
           </div>
         </div>
       </main>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
+        <AlertDialogContent className="rounded-2xl">
+          <AlertDialogHeader>
+            <div className="w-12 h-12 bg-red-50 rounded-full flex items-center justify-center text-red-600 mb-4">
+              <Trash2 size={24} />
+            </div>
+            <AlertDialogTitle>Template verwijderen?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Weet je zeker dat je deze eigen template wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-xl">Annuleren</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700 rounded-xl">
+              Verwijderen
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Reset Confirmation Dialog */}
+      <AlertDialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
+        <AlertDialogContent className="rounded-2xl">
+          <AlertDialogHeader>
+            <div className="w-12 h-12 bg-amber-50 rounded-full flex items-center justify-center text-amber-600 mb-4">
+              <AlertTriangle size={24} />
+            </div>
+            <AlertDialogTitle>Alle eigen templates wissen?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Hiermee verwijder je alle zelfgemaakte templates. De standaard templates blijven uiteraard gewoon staan.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="rounded-xl">Annuleren</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmReset} className="bg-amber-600 hover:bg-amber-700 rounded-xl">
+              Alles wissen
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
