@@ -7,7 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X, Star, UserCircle, History, Clock, Zap, Trash2 } from 'lucide-react';
+import { PenTool, Layout, MessageSquare, Code, Briefcase, HelpCircle, Search, X, Star, UserCircle, History, Clock, Zap, Trash2, RotateCcw } from 'lucide-react';
 import { Template } from '../types/templates';
 import { toast } from 'sonner';
 
@@ -51,6 +51,28 @@ const Index = () => {
     setCustomTemplates(prev => [newTemplate, ...prev]);
     setSelectedTemplate(newTemplate);
     setActiveTab('eigen');
+  };
+
+  const handleDeleteTemplate = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (confirm("Weet je zeker dat je deze template wilt verwijderen?")) {
+      setCustomTemplates(prev => prev.filter(t => t.id !== id));
+      setFavorites(prev => prev.filter(fav => fav !== id));
+      
+      if (selectedTemplate.id === id) {
+        setSelectedTemplate(initialTemplates[0]);
+      }
+      toast.success("Template verwijderd");
+    }
+  };
+
+  const handleResetCustom = () => {
+    if (confirm("Wil je alle eigen templates verwijderen?")) {
+      setCustomTemplates([]);
+      setFavorites(prev => prev.filter(id => !id.startsWith('custom-')));
+      setSelectedTemplate(initialTemplates[0]);
+      toast.success("Alle eigen templates zijn verwijderd");
+    }
   };
 
   const toggleFavorite = (id: string, e: React.MouseEvent) => {
@@ -151,8 +173,18 @@ const Index = () => {
                 )}
               </div>
 
-              <div className="mb-6">
+              <div className="mb-6 space-y-2">
                 <CreateTemplateModal onSave={handleSaveCustom} />
+                {activeTab === 'eigen' && customTemplates.length > 0 && !searchQuery && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={handleResetCustom}
+                    className="w-full text-slate-400 hover:text-red-500 text-[10px] uppercase font-bold gap-2"
+                  >
+                    <RotateCcw size={12} /> Reset alle eigen templates
+                  </Button>
+                )}
               </div>
 
               {!searchQuery ? (
@@ -182,6 +214,7 @@ const Index = () => {
                                 isSelected={selectedTemplate.id === t.id}
                                 isFavorite={favorites.includes(t.id)}
                                 onToggleFavorite={(e) => toggleFavorite(t.id, e)}
+                                onDelete={(e) => handleDeleteTemplate(t.id, e)}
                                 onClick={() => setSelectedTemplate(t)}
                               />
                             ))
@@ -207,6 +240,7 @@ const Index = () => {
                           isSelected={selectedTemplate.id === t.id}
                           isFavorite={favorites.includes(t.id)}
                           onToggleFavorite={(e) => toggleFavorite(t.id, e)}
+                          onDelete={(e) => handleDeleteTemplate(t.id, e)}
                           onClick={() => setSelectedTemplate(t)}
                         />
                       ))
@@ -281,7 +315,7 @@ const Index = () => {
   );
 };
 
-const TemplateButton = ({ template, isSelected, isFavorite, onToggleFavorite, onClick }: { template: any, isSelected: boolean, isFavorite: boolean, onToggleFavorite: (e: any) => void, onClick: () => void }) => (
+const TemplateButton = ({ template, isSelected, isFavorite, onToggleFavorite, onDelete, onClick }: { template: any, isSelected: boolean, isFavorite: boolean, onToggleFavorite: (e: any) => void, onDelete: (e: any) => void, onClick: () => void }) => (
   <button
     onClick={onClick}
     className={`w-full text-left p-4 rounded-xl transition-all border group relative ${
@@ -292,12 +326,23 @@ const TemplateButton = ({ template, isSelected, isFavorite, onToggleFavorite, on
   >
     <div className="flex justify-between items-start gap-2">
       <div className="font-bold text-sm">{template.title}</div>
-      <button 
-        onClick={onToggleFavorite}
-        className={`transition-colors ${isFavorite ? 'text-yellow-500' : 'text-slate-300 hover:text-yellow-500 opacity-0 group-hover:opacity-100'}`}
-      >
-        <Star size={14} fill={isFavorite ? "currentColor" : "none"} />
-      </button>
+      <div className="flex items-center gap-1">
+        {template.isCustom && (
+          <button 
+            onClick={onDelete}
+            className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all p-1"
+            title="Verwijder template"
+          >
+            <Trash2 size={14} />
+          </button>
+        )}
+        <button 
+          onClick={onToggleFavorite}
+          className={`transition-colors p-1 ${isFavorite ? 'text-yellow-500' : 'text-slate-300 hover:text-yellow-500 opacity-0 group-hover:opacity-100'}`}
+        >
+          <Star size={14} fill={isFavorite ? "currentColor" : "none"} />
+        </button>
+      </div>
     </div>
     <div className="text-xs opacity-70 line-clamp-1 mt-0.5">{template.description}</div>
   </button>
