@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Template } from '../types/templates';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Copy, Check, RefreshCw, Eye, PenLine, MessageSquare, Mail } from 'lucide-react';
+import { Copy, Check, RefreshCw, Eye, PenLine, MessageSquare, Mail, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 const TemplateEditor = ({ template }: { template: Template }) => {
@@ -176,10 +176,28 @@ const TemplateEditor = ({ template }: { template: Template }) => {
               {finalContent}
             </pre>
           </div>
+          
+          <div className="px-8 py-4 bg-slate-800/30 border-t border-slate-800 flex justify-between items-center">
+            <div className="flex gap-6">
+              <CheckItem label="Doel helder?" />
+              <CheckItem label="Concreet?" />
+              <CheckItem label="Actief?" />
+            </div>
+            <div className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">
+              {finalContent.length} tekens
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
 };
+
+const CheckItem = ({ label }: { label: string }) => (
+  <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+    <CheckCircle2 size={12} className="text-slate-600" />
+    {label}
+  </div>
+);
 
 export default TemplateEditor;
