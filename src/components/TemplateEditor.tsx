@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Template } from '../types/templates';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { Copy, Check, RefreshCw, Eye, PenLine, MessageSquare, Mail, CheckCircle2, Lightbulb, Target, Users, Zap, AlertTriangle, Sparkles } from 'lucide-react';
+import { Copy, Check, RefreshCw, Eye, PenLine, MessageSquare, Mail, CheckCircle2, Lightbulb, Target, Users, Zap, AlertTriangle, Sparkles, ThumbsUp, Info } from 'lucide-react';
 import { toast } from 'sonner';
 
 const VAGUE_WORDS_MAP: Record<string, string> = {
@@ -27,7 +27,6 @@ const TemplateEditor = ({ template }: { template: Template }) => {
   const [copied, setCopied] = useState(false);
   const [format, setFormat] = useState<'chat' | 'email'>('chat');
   const [tone, setTone] = useState<'informal' | 'formal'>('informal');
-  const [showExample, setShowExample] = useState(false);
 
   const placeholders = useMemo(() => {
     const matches = template.content.match(/\[(.*?)\]/g) || [];
@@ -42,29 +41,92 @@ const TemplateEditor = ({ template }: { template: Template }) => {
     setValues(initialValues);
     setCopied(false);
     setFocusedField(null);
-    setShowExample(false);
   }, [template, placeholders]);
+
+  // --- COACH LOGICA ---
+  const coachFeedback = useMemo(() => {
+    const flags: { message: string; type: 'suggestion' | 'success' }[] = [];
+    const allText = Object.values(values).join(' ').toLowerCase();
+    const totalWords = allText.split(/\s+/).filter(w => w.length > 0).length;
+    
+    // 1. Te vage probleemomschrijving
+    const probleemVal = (values['probleem'] || values['Wat er misgaat, concreet'] || '').toLowerCase();
+    const vagueProblemKeywords = ['werkt niet', 'doet het niet', 'gaat fout', 'stuk'];
+    if (probleemVal.length > 0) {
+      const isTooShort = probleemVal.split(/\s+/).length <= 5;
+      const hasVagueKeywords = vagueProblemKeywords.some(k => probleemVal.includes(k));
+      if (isTooShort || hasVagueKeywords) {
+        flags.push({ message: "Kun je specifieker zijn over het probleem? Wat gebeurt er precies (foutmelding, gedrag)?", type: 'suggestion' });
+      }
+    }
+
+    // 2. Geen concrete vraag
+    const hasQuestionMark = allText.includes('?');
+    const questionWords = ['kan je', 'kun je', 'wat', 'waarom', 'hoe', 'zou je'];
+    const hasQuestionWords = questionWords.some(w => allText.includes(w));
+    if (totalWords > 5 && !hasQuestionMark && !hasQuestionWords) {
+      flags.push({ message: "Er staat nog geen duidelijke vraag. Wat wil je precies weten van de ander?", type: 'suggestion' });
+    }
+
+    // 3. "Geen idee" / lege gedachte
+    const noIdeaKeywords = ['geen idee', 'weet ik niet', 'idk'];
+    if (noIdeaKeywords.some(k => allText.includes(k))) {
+      flags.push({ message: "Probeer een mogelijke oorzaak te noemen, ook als je twijfelt. Dat helpt de ander enorm.", type: 'suggestion' });
+    }
+
+    // 4. Te korte input
+    if (totalWords > 0 && totalWords < 8) {
+      flags.push({ message: "Dit is nog vrij kort. Mist er context of uitleg voor de lezer?", type: 'suggestion' });
+    }
+
+    // 5. Geen context aanwezig
+    const contextKeywords = ['login', 'api', 'frontend', 'backend', 'database', 'testomgeving', 'productie', 'endpoint', 'scherm', 'pagina', 'jira'];
+    if (totalWords > 10 && !contextKeywords.some(k => allText.includes(k))) {
+      flags.push({ message: "In welke situatie gebeurt dit? Noem bijv. de omgeving of de specifieke pagina.", type: 'suggestion' });
+    }
+
+    // 6. Opties te vaag
+    const optieVal = (values['optie A'] || values['optie B'] || values['opties'] || '').toLowerCase();
+    const vagueActionKeywords = ['opnieuw proberen', 'kijken', 'fixen'];
+    if (vagueActionKeywords.some(k => optieVal.includes(k))) {
+      flags.push({ message: "Maak je opties concreter. Wat ga je precies doen bij deze opties?", type: 'suggestion' });
+    }
+
+    // 7. Herhaling zonder info
+    const fieldKeys = Object.keys(values);
+    if (fieldKeys.length >= 2) {
+      const val1 = values[fieldKeys[0]]?.trim().toLowerCase();
+      const val2 = values[fieldKeys[1]]?.trim().toLowerCase();
+      if (val1 && val2 && val1 === val2 && val1.length > 3) {
+        flags.push({ message: "Je herhaalt hetzelfde in verschillende velden. Kun je één veld specifieker maken?", type: 'suggestion' });
+      }
+    }
+
+    // 8. Geen actie / volgende stap
+    const actionVerbs = ['proberen', 'checken', 'testen', 'aanpassen', 'onderzoeken', 'sturen', 'vragen', 'uitzoeken'];
+    if (totalWords > 10 && !actionVerbs.some(v => allText.includes(v))) {
+      flags.push({ message: "Wat is de volgende stap? Of wat verwacht je dat de ander nu doet?", type: 'suggestion' });
+    }
+
+    // Positieve feedback
+    if (flags.length === 0 && totalWords > 15 && hasQuestionMark) {
+      return [{ message: "Duidelijke vraag en context! Dit is een sterke tekst. 👍", type: 'success' }];
+    }
+
+    return flags.slice(0, 2); // Max 2 meldingen tegelijk
+  }, [values, template.content]);
 
   const foundVagueWords = useMemo(() => {
     const allText = Object.values(values).join(' ').toLowerCase();
     return Object.keys(VAGUE_WORDS_MAP).filter(word => allText.includes(word));
   }, [values]);
 
-  const getFieldTip = (field: string) => {
-    const f = field.toLowerCase();
-    if (f.includes('probleem') || f.includes('issue')) return "Beschrijf niet alleen dat het niet werkt, maar wat de gebruiker merkt.";
-    if (f.includes('actie') || f.includes('stap')) return "Maak het klein. Wat is de allereerste volgende stap?";
-    if (f.includes('oorzaak')) return "Houd het feitelijk. Wat weet je zeker?";
-    return "Wees zo specifiek mogelijk. Vermijd vage termen.";
-  };
-
   const loadExample = () => {
     if (template.example) {
       setValues(template.example);
-      setShowExample(true);
       toast.info("Voorbeeld geladen!");
     } else {
-      toast.error("Geen voorbeeld beschikbaar voor deze template.");
+      toast.error("Geen voorbeeld beschikbaar.");
     }
   };
 
@@ -113,13 +175,14 @@ const TemplateEditor = ({ template }: { template: Template }) => {
 
   const strengthScore = useMemo(() => {
     let score = 0;
-    if (goal.length > 5) score += 20;
-    if (audience.length > 3) score += 20;
+    if (goal.length > 5) score += 15;
+    if (audience.length > 3) score += 15;
     const filledFields = Object.values(values).filter(v => v.length > 2).length;
-    score += (filledFields / placeholders.length) * 60;
-    score -= foundVagueWords.length * 15;
+    score += (filledFields / placeholders.length) * 70;
+    score -= foundVagueWords.length * 10;
+    if (coachFeedback.some(f => f.type === 'suggestion')) score -= 10;
     return Math.max(0, Math.min(100, Math.round(score)));
-  }, [goal, audience, values, placeholders.length, foundVagueWords]);
+  }, [goal, audience, values, placeholders.length, foundVagueWords, coachFeedback]);
 
   return (
     <div className="space-y-6">
@@ -223,20 +286,32 @@ const TemplateEditor = ({ template }: { template: Template }) => {
             </div>
 
             <div className="space-y-4">
+              {/* Slimme Coach Sectie */}
               <div className="bg-blue-50/50 rounded-2xl border border-blue-100 p-5">
-                <div className="flex items-center gap-2 text-blue-700 mb-3">
+                <div className="flex items-center gap-2 text-blue-700 mb-4">
                   <Lightbulb size={16} />
-                  <h4 className="text-xs font-bold uppercase tracking-wider">Inhouds-Coach</h4>
+                  <h4 className="text-xs font-bold uppercase tracking-wider">Slimme Coach</h4>
                 </div>
-                {focusedField ? (
-                  <div className="space-y-3 animate-in fade-in slide-in-from-right-2 duration-300">
-                    <p className="text-xs text-slate-600 leading-relaxed bg-white p-3 rounded-xl border border-blue-100 shadow-sm">
-                      {getFieldTip(focusedField)}
-                    </p>
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-500 italic">Klik op een veld voor tips.</p>
-                )}
+                
+                <div className="space-y-3">
+                  {coachFeedback.length > 0 ? (
+                    coachFeedback.map((f, i) => (
+                      <div 
+                        key={i} 
+                        className={`flex gap-3 p-3 rounded-xl border animate-in slide-in-from-right-2 duration-300 ${
+                          f.type === 'success' 
+                            ? 'bg-green-50 border-green-100 text-green-800' 
+                            : 'bg-white border-blue-100 text-slate-600 shadow-sm'
+                        }`}
+                      >
+                        {f.type === 'success' ? <ThumbsUp size={16} className="shrink-0 mt-0.5" /> : <Info size={16} className="text-blue-400 shrink-0 mt-0.5" />}
+                        <p className="text-xs leading-relaxed">{f.message}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p className="text-xs text-slate-400 italic">Begin met typen voor feedback...</p>
+                  )}
+                </div>
               </div>
 
               {foundVagueWords.length > 0 && (
@@ -250,7 +325,7 @@ const TemplateEditor = ({ template }: { template: Template }) => {
                       <div key={word} className="flex items-center justify-between bg-white/50 p-2 rounded-lg border border-amber-100">
                         <span className="text-[10px] font-bold text-amber-900 uppercase">{word}</span>
                         <div className="flex items-center gap-2">
-                          <span className="text-[9px] text-slate-400 uppercase">Gebruik liever:</span>
+                          <span className="text-[9px] text-slate-400 uppercase">Liever:</span>
                           <span className="px-2 py-0.5 bg-amber-200 text-amber-900 rounded text-[10px] font-bold">{VAGUE_WORDS_MAP[word]}</span>
                         </div>
                       </div>
