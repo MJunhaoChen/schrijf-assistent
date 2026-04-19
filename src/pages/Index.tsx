@@ -1,5 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { principles, templates as initialTemplates } from '../data/content';
+import { templates as initialTemplates } from '../data/content';
+import { STORAGE_KEYS, DEFAULT_SETTINGS, TOAST_MESSAGES } from '../data/constants';
+import { useLocalStorage } from '../hooks/useLocalStorage';
 import PrinciplesSection from '../components/PrinciplesSection';
 import TemplateSelector from '../components/TemplateSelector';
 import HistorySection from '../components/HistorySection';
@@ -7,99 +9,47 @@ import TipsSection from '../components/TipsSection';
 import TemplateEditor from '../components/TemplateEditor';
 import CreateTemplateModal from '../components/CreateTemplateModal';
 import SettingsModal from '../components/SettingsModal';
-import { 
-  AlertDialog, 
-  AlertDialogAction, 
-  AlertDialogCancel, 
-  AlertDialogContent, 
-  AlertDialogDescription, 
-  AlertDialogFooter, 
-  AlertDialogHeader, 
-  AlertDialogTitle 
-} from "@/components/ui/alert-dialog";
-import { PenTool, Trash2, RotateCcw, AlertTriangle } from 'lucide-react';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { PenTool } from 'lucide-react';
 import { Template } from '../types/templates';
 import { toast } from 'sonner';
 
 const Index = () => {
-  const [customTemplates, setCustomTemplates] = useState<Template[]>(() => {
-    const saved = localStorage.getItem('schrijf-assistent-custom');
-    return saved ? JSON.parse(saved) : [];
-  });
-  
+  const [customTemplates, setCustomTemplates] = useLocalStorage<Template[]>(STORAGE_KEYS.CUSTOM_TEMPLATES, []);
+  const [favorites, setFavorites] = useLocalStorage<string[]>(STORAGE_KEYS.FAVORITES, []);
+  const [settings, setSettings] = useLocalStorage<Record<string, string>>(
+    STORAGE_KEYS.SETTINGS,
+    DEFAULT_SETTINGS
+  );
+  const [history, setHistory] = useState<any[]>([]);
+
   const allTemplates = useMemo(() => [...initialTemplates, ...customTemplates], [customTemplates]);
-  
   const [selectedTemplate, setSelectedTemplate] = useState(allTemplates[0]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('algemeen');
-  const [favorites, setFavorites] = useState<string[]>(() => {
-    const saved = localStorage.getItem('schrijf-assistent-favs');
-    return saved ? JSON.parse(saved) : [];
-  });
-  const [history, setHistory] = useState<any[]>([]);
-
-  // Settings
-  const [settings, setSettings] = useState<Record<string, string>>(() => {
-    const saved = localStorage.getItem('schrijf-assistent-settings');
-    const parsed = saved ? JSON.parse(saved) : {};
-    return {
-      name: '',
-      defaultGreeting: '',
-      defaultClosing: '',
-      theme: 'system',
-      ...parsed,
-    };
-  });
-
-  // Dialog states
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem('schrijf-assistent-favs', JSON.stringify(favorites));
-  }, [favorites]);
+    const loadHistory = () => {
+      const saved = localStorage.getItem(STORAGE_KEYS.HISTORY);
+      if (saved) setHistory(JSON.parse(saved));
+    };
 
-  useEffect(() => {
-    localStorage.setItem('schrijf-assistent-custom', JSON.stringify(customTemplates));
-  }, [customTemplates]);
-
-  useEffect(() => {
-    localStorage.setItem('schrijf-assistent-settings', JSON.stringify(settings));
-  }, [settings]);
-
-  const loadHistory = () => {
-    const saved = localStorage.getItem('schrijf-assistent-history');
-    if (saved) setHistory(JSON.parse(saved));
-  };
-
-  useEffect(() => {
     loadHistory();
     const interval = setInterval(loadHistory, 2000);
     return () => clearInterval(interval);
   }, []);
 
-  const handleSaveCustom = (newTemplate: Template) => {
-    setCustomTemplates(prev => [newTemplate, ...prev]);
-    setSelectedTemplate(newTemplate);
-    setActiveTab('eigen');
-  };
-
   const confirmDelete = () => {
     if (!deleteId) return;
-    
     setCustomTemplates(prev => prev.filter(t => t.id !== deleteId));
     setFavorites(prev => prev.filter(fav => fav !== deleteId));
-    
     if (selectedTemplate.id === deleteId) {
       setSelectedTemplate(initialTemplates[0]);
     }
-    
     setDeleteId(null);
-    toast.success("Template verwijderd");
-  };
-
-  const handleSaveSettings = (updatedSettings: Partial<Record<string, string>>) => {
-    setSettings(prev => ({ ...prev, ...updatedSettings }));
+    toast.success(TOAST_MESSAGES.TEMPLATE_DELETED);
   };
 
   const confirmReset = () => {
@@ -107,7 +57,28 @@ const Index = () => {
     setFavorites(prev => prev.filter(id => !id.startsWith('custom-')));
     setSelectedTemplate(initialTemplates[0]);
     setIsResetDialogOpen(false);
-    toast.success("Alle eigen templates zijn verwijderd");
+    toast.success(TOAST_MESSAGES.TEMPLATES_RESET);
+  };
+
+  const clearHistory = () => {
+    localStorage.removeItem(STORAGE_KEYS.HISTORY);
+    setHistory([]);
+    toast.success(TOAST_MESSAGES.HISTORY_CLEARED);
+  };
+
+  const reuseHistoryItem = (item: any) => {
+    navigator.clipboard.writeText(item.fullText);
+    toast.success(TOAST_MESSAGES.HISTORY_REUSED);
+  };
+
+  const handleSaveCustom = (newTemplate: Template) => {
+    setCustomTemplates(prev => [newTemplate, ...prev]);
+    setSelectedTemplate(newTemplate);
+    setActiveTab('eigen');
+  };
+
+  const handleSaveSettings = (updatedSettings: Partial<Record<string, string>>) => {
+    setSettings(prev => ({ ...prev, ...updatedSettings }));
   };
 
   const toggleFavorite = (id: string, e: React.MouseEvent) => {
@@ -115,17 +86,6 @@ const Index = () => {
     setFavorites(prev => 
       prev.includes(id) ? prev.filter(fav => fav !== id) : [...prev, id]
     );
-  };
-
-  const clearHistory = () => {
-    localStorage.removeItem('schrijf-assistent-history');
-    setHistory([]);
-    toast.success("Geschiedenis gewist");
-  };
-
-  const reuseHistoryItem = (item: any) => {
-    navigator.clipboard.writeText(item.fullText);
-    toast.success("Tekst opnieuw gekopieerd!");
   };
 
   return (
@@ -191,46 +151,27 @@ const Index = () => {
       </main>
 
       {/* Delete Confirmation Dialog */}
-      <AlertDialog open={!!deleteId} onOpenChange={(open) => !open && setDeleteId(null)}>
-        <AlertDialogContent className="rounded-2xl">
-          <AlertDialogHeader>
-            <div className="w-12 h-12 bg-red-50 rounded-full flex items-center justify-center text-red-600 mb-4">
-              <Trash2 size={24} />
-            </div>
-            <AlertDialogTitle>Template verwijderen?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Weet je zeker dat je deze eigen template wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-xl">Annuleren</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDelete} className="bg-red-600 hover:bg-red-700 rounded-xl">
-              Verwijderen
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!deleteId}
+        onOpenChange={(open) => !open && setDeleteId(null)}
+        onConfirm={confirmDelete}
+        title="Template verwijderen?"
+        description="Weet je zeker dat je deze eigen template wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt."
+        confirmText="Verwijderen"
+        icon="delete"
+        isDangerous
+      />
 
       {/* Reset Confirmation Dialog */}
-      <AlertDialog open={isResetDialogOpen} onOpenChange={setIsResetDialogOpen}>
-        <AlertDialogContent className="rounded-2xl">
-          <AlertDialogHeader>
-            <div className="w-12 h-12 bg-amber-50 rounded-full flex items-center justify-center text-amber-600 mb-4">
-              <AlertTriangle size={24} />
-            </div>
-            <AlertDialogTitle>Alle eigen templates wissen?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Hiermee verwijder je alle zelfgemaakte templates. De standaard templates blijven uiteraard gewoon staan.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-xl">Annuleren</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmReset} className="bg-amber-600 hover:bg-amber-700 rounded-xl">
-              Alles wissen
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={isResetDialogOpen}
+        onOpenChange={setIsResetDialogOpen}
+        onConfirm={confirmReset}
+        title="Alle eigen templates wissen?"
+        description="Hiermee verwijder je alle zelfgemaakte templates. De standaard templates blijven uiteraard gewoon staan."
+        confirmText="Alles wissen"
+        icon="warning"
+      />
     </div>
   );
 };
