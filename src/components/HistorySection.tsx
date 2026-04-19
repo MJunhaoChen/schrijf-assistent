@@ -4,10 +4,11 @@ import { History, Clock, Trash2 } from 'lucide-react';
 interface HistorySectionProps {
   history: any[];
   onClearHistory: () => void;
+  onDeleteHistoryItem: (itemId: string) => void;
   onReuseHistoryItem: (item: any) => void;
 }
 
-const HistorySection = ({ history, onClearHistory, onReuseHistoryItem }: HistorySectionProps) => {
+const HistorySection = ({ history, onClearHistory, onDeleteHistoryItem, onReuseHistoryItem }: HistorySectionProps) => {
   if (history.length === 0) return null;
 
   return (
@@ -25,15 +26,27 @@ const HistorySection = ({ history, onClearHistory, onReuseHistoryItem }: History
           <div
             key={item.id}
             onClick={() => onReuseHistoryItem(item)}
-            className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer group"
+            className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-200 dark:border-slate-700/50 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer group flex items-start justify-between"
           >
-            <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 italic mb-2 group-hover:text-slate-900 dark:group-hover:text-white">"{item.text}"</p>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-[9px] text-slate-500 font-bold uppercase">
-                <Clock size={10} /> {item.date}
+            <div className="flex-1">
+              <p className="text-xs text-slate-600 dark:text-slate-300 line-clamp-2 italic mb-2 group-hover:text-slate-900 dark:group-hover:text-white">"{item.text}"</p>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-[9px] text-slate-500 font-bold uppercase">
+                  <Clock size={10} /> {item.date}
+                </div>
+                <span className="text-[8px] font-bold text-blue-500 opacity-0 group-hover:opacity-100 uppercase tracking-tighter">Klik om te kopiëren</span>
               </div>
-              <span className="text-[8px] font-bold text-blue-500 opacity-0 group-hover:opacity-100 uppercase tracking-tighter">Klik om te kopiëren</span>
             </div>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDeleteHistoryItem(item.id);
+              }}
+              className="ml-2 text-slate-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all flex-shrink-0"
+              title="Verwijder item"
+            >
+              <Trash2 size={14} />
+            </button>
           </div>
         ))}
       </div>

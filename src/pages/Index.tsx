@@ -66,6 +66,13 @@ const Index = () => {
     toast.success(TOAST_MESSAGES.HISTORY_CLEARED);
   };
 
+  const deleteHistoryItem = (itemId: string) => {
+    const updatedHistory = history.filter(item => item.id !== itemId);
+    setHistory(updatedHistory);
+    localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(updatedHistory));
+    toast.success('Item uit geschiedenis verwijderd');
+  };
+
   const reuseHistoryItem = (item: any) => {
     navigator.clipboard.writeText(item.fullText);
     toast.success(TOAST_MESSAGES.HISTORY_REUSED);
@@ -133,6 +140,7 @@ const Index = () => {
             <HistorySection
               history={history}
               onClearHistory={clearHistory}
+              onDeleteHistoryItem={deleteHistoryItem}
               onReuseHistoryItem={reuseHistoryItem}
             />
           </div>
