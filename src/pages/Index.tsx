@@ -7,7 +7,6 @@ import TemplateSelector from '../components/TemplateSelector';
 import HistorySection from '../components/HistorySection';
 import TipsSection from '../components/TipsSection';
 import TemplateEditor from '../components/TemplateEditor';
-import CreateTemplateModal from '../components/CreateTemplateModal';
 import SettingsModal from '../components/SettingsModal';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { PenTool } from 'lucide-react';
@@ -44,8 +43,8 @@ const Index = () => {
 
   const confirmDelete = () => {
     if (!deleteId) return;
-    setCustomTemplates(prev => prev.filter(t => t.id !== deleteId));
-    setFavorites(prev => prev.filter(fav => fav !== deleteId));
+    setCustomTemplates(customTemplates.filter(t => t.id !== deleteId));
+    setFavorites(favorites.filter(fav => fav !== deleteId));
     if (selectedTemplate.id === deleteId) {
       setSelectedTemplate(initialTemplates[0]);
     }
@@ -55,7 +54,7 @@ const Index = () => {
 
   const confirmReset = () => {
     setCustomTemplates([]);
-    setFavorites(prev => prev.filter(id => !id.startsWith('custom-')));
+    setFavorites(favorites.filter(id => !id.startsWith('custom-')));
     setSelectedTemplate(initialTemplates[0]);
     setIsResetDialogOpen(false);
     toast.success(TOAST_MESSAGES.TEMPLATES_RESET);
@@ -73,19 +72,19 @@ const Index = () => {
   };
 
   const handleSaveCustom = (newTemplate: Template) => {
-    setCustomTemplates(prev => [newTemplate, ...prev]);
+    setCustomTemplates([newTemplate, ...customTemplates]);
     setSelectedTemplate(newTemplate);
     setActiveTab('eigen');
   };
 
   const handleSaveSettings = (updatedSettings: Partial<Record<string, string>>) => {
-    setSettings(prev => ({ ...prev, ...updatedSettings }));
+    setSettings({ ...settings, ...updatedSettings });
   };
 
   const toggleFavorite = (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    setFavorites(prev => 
-      prev.includes(id) ? prev.filter(fav => fav !== id) : [...prev, id]
+    setFavorites(
+      favorites.includes(id) ? favorites.filter(fav => fav !== id) : [...favorites, id]
     );
   };
 
