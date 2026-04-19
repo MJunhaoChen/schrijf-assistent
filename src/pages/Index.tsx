@@ -27,6 +27,7 @@ const Index = () => {
   const [selectedTemplate, setSelectedTemplate] = useState(allTemplates[0]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('algemeen');
+  
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
 

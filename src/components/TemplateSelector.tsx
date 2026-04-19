@@ -185,9 +185,9 @@ const TemplateButton = ({ template, isSelected, isFavorite, onToggleFavorite, on
   onDelete: (e: React.MouseEvent) => void,
   onClick: () => void
 }) => (
-  <button
+  <div
     onClick={onClick}
-    className={`w-full text-left p-4 rounded-xl transition-all border group relative ${
+    className={`w-full text-left p-4 rounded-xl transition-all border group relative cursor-pointer ${
       isSelected
         ? 'bg-blue-50 border-blue-200 text-blue-700 shadow-sm dark:bg-blue-950 dark:border-blue-800 dark:text-blue-300'
         : 'bg-transparent border-transparent hover:bg-slate-50 dark:hover:bg-slate-900 text-slate-600 dark:text-slate-300'
@@ -197,24 +197,38 @@ const TemplateButton = ({ template, isSelected, isFavorite, onToggleFavorite, on
       <div className="font-bold text-sm">{template.title}</div>
       <div className="flex items-center gap-1">
         {template.isCustom && (
-          <button
+          <div
             onClick={onDelete}
-            className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all p-1"
+            className="text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all p-1 cursor-pointer"
             title="Verwijder template"
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                onDelete(e as any);
+              }
+            }}
           >
             <Trash2 size={14} />
-          </button>
+          </div>
         )}
-        <button
+        <div
           onClick={onToggleFavorite}
-          className={`transition-colors p-1 ${isFavorite ? 'text-yellow-500' : 'text-slate-300 hover:text-yellow-500 opacity-0 group-hover:opacity-100'}`}
+          className={`transition-colors p-1 cursor-pointer ${isFavorite ? 'text-yellow-500' : 'text-slate-300 hover:text-yellow-500 opacity-0 group-hover:opacity-100'}`}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              onToggleFavorite(e as any);
+            }
+          }}
         >
           <Star size={14} fill={isFavorite ? "currentColor" : "none"} />
-        </button>
+        </div>
       </div>
     </div>
     <div className="text-xs opacity-70 line-clamp-1 mt-0.5">{template.description}</div>
-  </button>
+  </div>
 );
 
 export default TemplateSelector;
