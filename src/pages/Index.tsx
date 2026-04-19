@@ -103,7 +103,7 @@ const Index = () => {
             <div className="bg-blue-600 p-2 rounded-lg text-white shadow-blue-200 shadow-lg">
               <PenTool size={20} />
             </div>
-            <h1 className="text-xl font-bold tracking-tight">SchrijfAssistent</h1>
+            <h1 className="text-xl font-bold tracking-tight">GeenVagePraat</h1>
           </div>
           <SettingsModal
             settings={settings}
