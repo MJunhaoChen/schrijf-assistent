@@ -49,8 +49,8 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 }) => {
   const { Icon, bgColor, textColor } = iconMap[icon];
   const actionClass = isDangerous
-    ? 'bg-red-600 hover:bg-red-700'
-    : 'bg-amber-600 hover:bg-amber-700';
+    ? 'bg-red-600 hover:bg-red-700 text-white'
+    : 'bg-amber-600 hover:bg-amber-700 text-white';
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
