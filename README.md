@@ -96,6 +96,91 @@ Stel je in voor betere resultaten:
 - **Vite** - Build tool
 - **Sonner** - Toast notifications
 
+## 🏗️ Applicatie-architectuur
+
+Onderstaande flow laat zien hoe de belangrijkste onderdelen van de applicatie met elkaar samenwerken, van het schrijven van een bericht tot opslag en export.
+
+```mermaid
+flowchart TD
+
+subgraph group_workflow["Writing workflow"]
+  node_workspace["Writing workspace<br/>[Index.tsx]"]
+  node_editor["Draft and coach<br/>[TemplateEditor.tsx]"]
+  node_confirm["Confirmation dialogs<br/>[ConfirmDialog.tsx]"]
+end
+
+subgraph group_content["Templates and guidance"]
+  node_principles["Writing principles"]
+  node_templates["Template catalog<br/>[content.ts]"]
+  node_selector["Template selection"]
+  node_create["Custom template creation"]
+  node_tips["Writing tips<br/>[TipsSection.tsx]"]
+end
+
+subgraph group_personal["Personal data"]
+  node_history["History view<br/>[HistorySection.tsx]"]
+  node_settings["Personal settings<br/>[SettingsModal.tsx]"]
+  node_storagehook["Persistent state hook<br/>[useLocalStorage.ts]"]
+end
+
+subgraph group_runtime["Browser runtime"]
+  node_app["Application shell<br/>[App.tsx]"]
+  node_browserstore[("Browser local storage")]
+  node_clipboard["Clipboard"]
+  node_export["Email and file output<br/>[TemplateEditor.tsx]"]
+end
+
+node_writer(("Writer"))
+
+node_writer -->|"opens"| node_app
+node_app -->|"routes to"| node_workspace
+node_workspace -->|"renders"| node_principles
+node_workspace -->|"renders"| node_selector
+node_workspace -->|"renders"| node_editor
+node_workspace -->|"renders"| node_history
+node_workspace -->|"renders"| node_settings
+node_workspace -->|"renders"| node_tips
+node_workspace -->|"renders"| node_confirm
+node_templates -->|"provides templates"| node_workspace
+node_workspace -->|"passes templates"| node_selector
+node_selector -->|"opens creation"| node_create
+node_selector -->|"selects template"| node_workspace
+node_workspace -->|"persists preferences"| node_storagehook
+node_storagehook -->|"reads and writes"| node_browserstore
+node_workspace -->|"reads and writes history"| node_browserstore
+node_workspace -->|"passes history actions"| node_history
+node_editor -->|"copies message"| node_clipboard
+node_editor -->|"formats and exports"| node_export
+node_writer -->|"drafts message"| node_workspace
+
+click node_app "https://github.com/mjunhaochen/schrijf-assistent/blob/main/src/App.tsx"
+click node_workspace "https://github.com/mjunhaochen/schrijf-assistent/blob/main/src/pages/Index.tsx"
+click node_editor "https://github.com/mjunhaochen/schrijf-assistent/blob/main/src/components/TemplateEditor.tsx"
+click node_principles "https://github.com/mjunhaochen/schrijf-assistent/blob/main/src/components/PrinciplesSection.tsx"
+click node_templates "https://github.com/mjunhaochen/schrijf-assistent/blob/main/src/data/content.ts"
+click node_selector "https://github.com/mjunhaochen/schrijf-assistent/blob/main/src/components/TemplateSelector.tsx"
+click node_create "https://github.com/mjunhaochen/schrijf-assistent/blob/main/src/components/CreateTemplateModal.tsx"
+click node_history "https://github.com/mjunhaochen/schrijf-assistent/blob/main/src/components/HistorySection.tsx"
+click node_settings "https://github.com/mjunhaochen/schrijf-assistent/blob/main/src/components/SettingsModal.tsx"
+click node_storagehook "https://github.com/mjunhaochen/schrijf-assistent/blob/main/src/hooks/useLocalStorage.ts"
+click node_export "https://github.com/mjunhaochen/schrijf-assistent/blob/main/src/components/TemplateEditor.tsx"
+click node_tips "https://github.com/mjunhaochen/schrijf-assistent/blob/main/src/components/TipsSection.tsx"
+click node_confirm "https://github.com/mjunhaochen/schrijf-assistent/blob/main/src/components/ConfirmDialog.tsx"
+
+classDef toneNeutral fill:#f8fafc,stroke:#334155,stroke-width:1.5px,color:#0f172a
+classDef toneBlue fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172554
+classDef toneAmber fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
+classDef toneMint fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#14532d
+classDef toneRose fill:#ffe4e6,stroke:#e11d48,stroke-width:1.5px,color:#881337
+classDef toneIndigo fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#312e81
+classDef toneTeal fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#134e4a
+class node_workspace,node_editor,node_confirm toneBlue
+class node_principles,node_templates,node_selector,node_create,node_tips toneAmber
+class node_history,node_settings,node_storagehook toneMint
+class node_app,node_browserstore,node_clipboard,node_export toneRose
+class node_writer toneIndigo
+```
+
 ## 📱 Browser Support
 
 Werkt op alle moderne browsers (Chrome, Firefox, Safari, Edge).
